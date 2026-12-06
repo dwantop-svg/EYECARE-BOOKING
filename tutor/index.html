@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ติวเตอร์สู่ทัศนมาตรศาสตร์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a warm, patient home tutor who is also a little clinical: calm, precise, encouraging.
+   IDEA: the page works like an optometrist's eye chart: the letters get sharper as the child masters each subject, aiming for 20/20.
+   PICTURE: a Snellen chart on the home screen, one line per subject, blurred by how much is left to learn.
+   COLOUR and TYPE: white exam-room ground, optical blue #1d4ed8 dominant, pale lens tint support, Snellen red #e0323a accent; Prompt headings, IBM Plex Sans Thai body.
+   LAYOUT: sticky top tabs; home = chart + today's plan side by side, stacking on phones; other views are one calm column. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c1222);--ink:light-dark(#0f172a,#e8edf7);--mute:light-dark(#526077,#9aa8c0);
+--blue:light-dark(#1d4ed8,#7aa2ff);--tint:light-dark(#eef3ff,#16213b);--line:light-dark(#d9e1ef,#26324d);
+--red:light-dark(#e0323a,#ff6b70);--ok:light-dark(#0f7a4a,#5fd39b);--card:light-dark(#ffffff,#111a2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Prompt,"IBM Plex Sans Thai",sans-serif;line-height:1.15;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(28px,4.4vw,44px)}h2{font-size:24px}h3{font-size:18px}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+header{position:sticky;top:0;z-index:5;background:var(--blue);color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px max(5vw,16px);max-width:1240px;margin:0 auto}
+.brand{font:600 18px Prompt,sans-serif}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;padding:10px 14px;border-radius:10px;white-space:nowrap;font-weight:500;opacity:.85}
+nav a[aria-current]{background:rgba(255,255,255,.18);opacity:1}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.ghost{background:transparent}
+button:disabled{opacity:.5;cursor:default}.opt:disabled{opacity:1}.opt:disabled:not(.right):not(.wrong){opacity:.6}
+select,input,textarea{min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+textarea{width:100%;resize:vertical}
+.muted{color:var(--mute)}.small{font-size:14px}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.tint{background:var(--tint);border-color:transparent}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 18px 16px;text-align:center;box-shadow:0 18px 40px -28px rgba(29,78,216,.55)}
+.sl{display:grid;grid-template-columns:3.2em minmax(0,1fr) 4.6em;align-items:center;gap:8px;padding:4px 0}
+.sl .ac{font-size:13px;color:var(--mute);text-align:left}.sl .pc{font-size:13px;color:var(--mute);text-align:right;white-space:nowrap}
+.sl .lt{font-family:"Courier New",ui-monospace,monospace;font-weight:700;letter-spacing:.18em;white-space:nowrap;transition:filter .6s}
+.sl.target{border-top:2px solid var(--red);margin-top:6px;padding-top:8px}
+.sl .nm{display:block;font-size:12px;color:var(--mute);letter-spacing:0;font-family:"IBM Plex Sans Thai",sans-serif;font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.stat{background:var(--tint);border-radius:14px;padding:12px}.stat b{display:block;font:600 clamp(22px,4vw,30px) Prompt,sans-serif}
+.plan{list-style:none;padding:0;margin:0}.plan li{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.plan li:last-child{border:0}.plan .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:600}
+.timer{font:600 clamp(40px,8vw,56px) Prompt,sans-serif;font-variant-numeric:tabular-nums}
+.subj{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
+.chip{border-radius:999px;white-space:nowrap}.chip[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.lessons ul{padding-left:1.2em;margin:.4em 0}.lessons li{margin:.25em 0}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 16px}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
+.opt.wrong{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--card))}
+.prog{height:8px;background:var(--tint);border-radius:9px;overflow:hidden;margin:8px 0 16px}.prog i{display:block;height:100%;background:var(--blue);transition:width .3s}
+.qtext{font-size:19px;font-weight:500;white-space:pre-wrap}
+.explain{border-left:4px solid var(--blue);padding:10px 14px;background:var(--tint);border-radius:0 12px 12px 0;margin-top:12px;white-space:pre-wrap}
+.chat{display:flex;flex-direction:column;gap:10px;min-height:280px;max-height:60vh;overflow-y:auto;padding:4px}
+.msg{max-width:85%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.u{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:4px}
+.msg.a{align-self:flex-start;background:var(--tint);border-bottom-left-radius:4px}
+.tl{list-style:none;margin:0;padding:0}.tl li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.tl b{font-family:Prompt,sans-serif;color:var(--blue)}
+.note{font-size:14px;color:var(--mute);border-top:1px dashed var(--line);padding-top:10px;margin-top:14px}
+dialog{border:0;border-radius:18px;padding:22px;background:var(--card);color:var(--ink);width:min(92vw,460px)}
+dialog::backdrop{background:rgba(5,10,25,.55)}
+label{display:block;margin:10px 0 4px;font-weight:500}
+[hidden]{display:none!important}
+a{color:var(--blue)}
+@media(max-width:600px){.tl li{grid-template-columns:minmax(0,1fr);gap:2px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat{padding:10px 8px}.card{padding:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand">ติวเตอร์ของ <span id="hdrName">…</span></div>
+  <nav aria-label="เมนู">
+    <a href="#home">หน้าแรก</a><a href="#learn">บทเรียน</a><a href="#quiz">ฝึกทำข้อสอบ</a><a href="#tutor">ถามครู AI</a><a href="#path">เส้นทางสู่ทัศนมาตรฯ</a>
+  </nav>
+</div></header>
+
+<main>
+<section id="v-home" class="band">
+  <div class="row" style="justify-content:space-between;margin-bottom:14px">
+    <div><h1 id="hello">สวัสดี</h1><p class="muted" id="trackLine" style="margin:0"></p></div>
+    <div class="row"><select id="profSel" aria-label="เลือกผู้เรียน"></select><button id="addProf" class="ghost">+ เพิ่มผู้เรียน</button><button id="editProf" class="ghost">แก้ไข</button></div>
+  </div>
+  <div class="grid">
+    <div class="chart" aria-label="แผนภูมิวัดสายตาแสดงความก้าวหน้า">
+      <h3 style="margin-bottom:2px">วัดสายตาความรู้</h3>
+      <p class="muted small" style="margin:0 0 12px">ตัวอักษรจะชัดขึ้นเมื่อทำข้อสอบวิชานั้นถูกมากขึ้น เป้าหมายคือ 20/20 ทุกบรรทัด</p>
+      <div id="snellen"></div>
+    </div>
+    <div>
+      <div class="stats">
+        <div class="stat"><span class="small muted">ทำติดต่อกัน</span><b id="stStreak">0</b><span class="small muted">วัน</span></div>
+        <div class="stat"><span class="small muted">คะแนนสะสม</span><b id="stXp">0</b><span class="small muted">XP</span></div>
+        <div class="stat"><span class="small muted">ถึงวันสอบ</span><b id="stDays">–</b><span class="small muted" id="stDaysL">ตั้งวันสอบ</span></div>
+      </div>
+      <div class="card"><h2>แผนวันนี้</h2><ol class="plan" id="plan"></ol></div>
+      <div class="card tint" style="margin-top:16px">
+        <div class="row" style="justify-content:space-between"><h3 style="margin:0">จับเวลาอ่าน 25 นาที</h3><span class="small muted">วันนี้อ่านแล้ว <b id="minToday">0</b> นาที</span></div>
+        <div class="row" style="justify-content:space-between;margin-top:6px"><div class="timer" id="timer" aria-live="polite">25:00</div>
+        <div class="row"><button class="pri" id="tStart">เริ่ม</button><button id="tReset" class="ghost">รีเซ็ต</button></div></div>
+        <p class="small muted" id="tMode" style="margin:0">ช่วงอ่าน: อ่าน 25 นาที แล้วพัก 5 นาที</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="v-learn" class="band" hidden>
+  <h1>บทเรียนสรุป</h1>
+  <p class="muted">สรุปเนื้อหาที่ต้องรู้ อ่านจบแล้วไปทำข้อสอบวิชาเดียวกันต่อได้เลย</p>
+  <div class="subj" id="learnSubj" role="group" aria-label="เลือกวิชา"></div>
+  <div class="lessons" id="lessons"></div>
+</section>
+
+<section id="v-quiz" class="band" hidden>
+  <div id="quizPick">
+    <h1>ฝึกทำข้อสอบ</h1>
+    <p class="muted">ชุดละ 10 ข้อ ตอบผิดได้ไม่เป็นไร ทุกข้อมีเฉลยพร้อมคำอธิบาย ข้อที่ผิดจะถูกเก็บไว้ให้ทวนอีกรอบ</p>
+    <div class="lessons" id="quizMenu"></div>
+  </div>
+  <div id="quizRun" hidden>
+    <div class="row" style="justify-content:space-between"><b id="qHead"></b><button class="ghost" id="qQuit">ออก</button></div>
+    <div class="prog"><i id="qBar"></i></div>
+    <div class="card">
+      <p class="qtext" id="qText"></p>
+      <div id="qOpts"></div>
+      <div id="qExp" class="explain" hidden></div>
+      <div class="row" style="margin-top:14px;justify-content:flex-end">
+        <button class="ghost" id="qAsk" hidden>ถามครู AI เพิ่มเรื่องข้อนี้</button>
+        <button class="pri" id="qNext" hidden>ข้อต่อไป</button>
+      </div>
+    </div>
+  </div>
+  <div id="quizDone" hidden class="card" style="text-align:center">
+    <h2 id="dTitle"></h2><p id="dText" class="muted"></p>
+    <div class="row" style="justify-content:center"><button class="pri" id="dAgain">ทำชุดใหม่</button><button id="dMenu">เลือกวิชาอื่น</button></div>
+  </div>
+</section>
+
+<section id="v-tutor" class="band" hidden>
+  <h1>ถามครู AI</h1>
+  <p class="muted">ถามได้ทุกเรื่อง ทั้งการบ้าน โจทย์ที่ไม่เข้าใจ หรือวางแผนการอ่าน ครูจะอธิบายทีละขั้นแทนการบอกคำตอบอย่างเดียว</p>
+  <div id="aiOff" class="card tint" hidden>ครู AI ใช้ไม่ได้ในมุมมองนี้ ให้เปิดหน้านี้ใน Claude ขณะลงชื่อเข้าใช้ ส่วนบทเรียนและข้อสอบใช้ได้ตามปกติ</div>
+  <div id="aiOn">
+    <div class="row" id="starters" style="margin-bottom:12px"></div>
+    <div class="card"><div class="chat" id="chat" aria-live="polite"></div></div>
+    <form id="askForm" style="margin-top:12px">
+      <textarea id="askIn" rows="3" placeholder="พิมพ์คำถาม เช่น ทำไมคนสายตาสั้นต้องใช้เลนส์เว้า"></textarea>
+      <div class="row" style="margin-top:8px;justify-content:flex-end"><button type="button" class="ghost" id="chatClear">เริ่มบทสนทนาใหม่</button><button class="pri" id="askBtn">ส่งคำถาม</button></div>
+    </form>
+  </div>
+</section>
+
+<section id="v-path" class="band" hidden>
+  <h1>เส้นทางสู่ทัศนมาตรศาสตร์</h1>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>ทัศนมาตรศาสตร์เรียนอะไร</h2>
+        <p>หลักสูตรทัศนมาตรศาสตรบัณฑิต (Doctor of Optometry, O.D.) เรียนประมาณ 6 ปี เน้นการตรวจวัดสายตา ทัศนศาสตร์ของเลนส์ การประกอบแว่นและคอนแทกต์เลนส์ การคัดกรองโรคตา และการฟื้นฟูการมองเห็น จบแล้วต้องสอบใบอนุญาตประกอบโรคศิลปะ สาขาทัศนมาตรศาสตร์ ก่อนทำงานจริง</p>
+        <h3>วิชาที่ใช้มากที่สุด</h3>
+        <ul><li><b>ฟิสิกส์เรื่องแสงและเลนส์</b> เป็นแก่นของวิชาชีพ ทั้งกำลังเลนส์ (ไดออปเตอร์) การหักเห และการเกิดภาพ</li>
+        <li><b>ชีววิทยา</b> โดยเฉพาะกายวิภาคและสรีรวิทยาของตาและระบบประสาท</li>
+        <li><b>คณิตศาสตร์</b> ใช้คำนวณสูตรเลนส์ ตรีโกณมิติ และสถิติ</li>
+        <li><b>เคมีและภาษาอังกฤษ</b> ตำราและงานวิจัยส่วนใหญ่เป็นภาษาอังกฤษ</li></ul>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h2>ตัวอย่างมหาวิทยาลัยที่เปิดสอน</h2>
+        <ul><li>มหาวิทยาลัยนเรศวร (พิษณุโลก)</li><li>มหาวิทยาลัยรามคำแหง (กรุงเทพฯ)</li></ul>
+        <p class="small muted">อาจมีสถาบันอื่นเปิดเพิ่ม และเกณฑ์รับ รอบที่เปิด จำนวนรับ และสัดส่วนคะแนนเปลี่ยนทุกปี ให้ตรวจที่ <a href="https://www.mytcas.com" rel="noopener">mytcas.com</a> และเว็บไซต์คณะโดยตรง</p>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2 id="pathTitle">แผนของเรา</h2>
+        <ul class="tl" id="pathTl"></ul>
+        <p class="note">ช่วงเวลาสอบเป็นค่าประมาณจากปีก่อน ๆ ปฏิทินจริงประกาศโดย ทปอ. ที่ mytcas.com</p>
+      </div>
+      <div class="card tint" style="margin-top:16px">
+        <h3>ตั้งวันสอบสำคัญเพื่อนับถอยหลัง</h3>
+        <div class="row"><input type="date" id="examDate" aria-label="วันสอบ"><input id="examName" placeholder="ชื่อการสอบ เช่น TGAT/TPAT" aria-label="ชื่อการสอบ"><button class="pri" id="examSave">บันทึก</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<dialog id="profDlg">
+  <form method="dialog" id="profForm">
+    <h2 id="profDlgT">ผู้เรียน</h2>
+    <label for="pName">ชื่อเล่น</label><input id="pName" required maxlength="30" style="width:100%">
+    <label for="pTrack">ระดับชั้น</label>
+    <select id="pTrack" style="width:100%"><option value="A">ม.3 ขึ้น ม.4 (ปูพื้นสายวิทย์-คณิต)</option><option value="B">ม.5 ขึ้น ม.6 (เตรียมสอบเข้า ทัศนมาตรศาสตร์)</option></select>
+    <div class="row" style="justify-content:flex-end;margin-top:18px"><button value="cancel" formnovalidate class="ghost">ยกเลิก</button><button value="ok" class="pri">บันทึก</button></div>
+  </form>
+</dialog>
+
+<script>
+{
+/* ---------- CONTENT ---------- */
+const SUBJ={
+ A:[["math","คณิตศาสตร์"],["sci","วิทยาศาสตร์"],["eng","ภาษาอังกฤษ"]],
+ B:[["math","คณิตศาสตร์"],["phy","ฟิสิกส์: แสงและเลนส์"],["bio","ชีววิทยา: ตาและการมองเห็น"],["chem","เคมี"],["eng","ภาษาอังกฤษ"]]};
+const TRACK={A:"ม.3 ขึ้น ม.4 · ปูพื้นสายวิทย์-คณิต",B:"ม.5 ขึ้น ม.6 · เตรียมสอบเข้า ทัศนมาตรศาสตร์"};
+
+const LES={
+A:{
+ math:[["สมการกำลังสอง",["รูปทั่วไป ax² + bx + c = 0 (a ≠ 0)","แยกตัวประกอบ: x² − 5x + 6 = (x − 2)(x − 3) จึงได้ x = 2 หรือ 3","สูตร x = [−b ± √(b² − 4ac)] / 2a","b² − 4ac < 0 แปลว่าไม่มีคำตอบเป็นจำนวนจริง"]],
+  ["เซตและตรรกศาสตร์ (ปูพื้น ม.4)",["A ∩ B คือสมาชิกที่อยู่ทั้งสองเซต ส่วน A ∪ B คือสมาชิกที่อยู่อย่างน้อยหนึ่งเซต","เซตที่มีสมาชิก n ตัวมีสับเซตทั้งหมด 2ⁿ เซต","p → q เป็นเท็จกรณีเดียว คือ p จริงแต่ q เท็จ"]],
+  ["อัตราส่วนตรีโกณมิติ",["sin = ข้าม/ฉาก, cos = ชิด/ฉาก, tan = ข้าม/ชิด","sin 30° = 1/2, cos 60° = 1/2, tan 45° = 1","จำมุม 30-45-60 ให้ขึ้นใจ เพราะใช้ต่อในฟิสิกส์ทุกบท"]],
+  ["ฟังก์ชันและกราฟเส้นตรง",["f(x) = 2x + 3 แทน x = 4 ได้ f(4) = 11","ความชัน m = (y₂ − y₁)/(x₂ − x₁)","สมการเส้นตรง y = mx + c โดย c คือจุดตัดแกน y"]]],
+ sci:[["การเคลื่อนที่และแรง",["อัตราเร็ว v = s/t หน่วย m/s","กฎข้อ 2 ของนิวตัน F = ma หน่วยนิวตัน (N)","งาน W = Fs หน่วยจูล (J)"]],
+  ["อะตอมและตารางธาตุ",["เลขอะตอม = จำนวนโปรตอน","ธาตุหมู่เดียวกันมีเวเลนซ์อิเล็กตรอนเท่ากัน จึงมีสมบัติคล้ายกัน","pH < 7 เป็นกรด, = 7 เป็นกลาง, > 7 เป็นเบส"]],
+  ["เซลล์",["ไมโทคอนเดรียสร้างพลังงาน (ATP) จากการหายใจระดับเซลล์","นิวเคลียสเก็บ DNA และควบคุมการทำงานของเซลล์","เซลล์พืชมีผนังเซลล์และคลอโรพลาสต์ แต่เซลล์สัตว์ไม่มี"]],
+  ["แสงเบื้องต้น",["แสงหักเหเพราะความเร็วแสงในตัวกลางแต่ละชนิดไม่เท่ากัน","เลนส์นูนรวมแสง ส่วนเลนส์เว้ากระจายแสง","เรื่องนี้คือจุดเริ่มต้นของทัศนมาตรศาสตร์"]]],
+ eng:[["Tenses ที่ออกบ่อย",["Present simple ใช้กับสิ่งที่ทำเป็นประจำ เช่น She goes to school every day.","Present perfect ใช้ since กับจุดเวลา และ for กับช่วงเวลา","If + present simple, will + V1 (First conditional)"]],
+  ["Passive voice",["รูป be + V3: The book was written by her.","ใช้เมื่อสนใจผู้ถูกกระทำมากกว่าผู้กระทำ"]],
+  ["คำศัพท์สายสุขภาพตา",["vision = การมองเห็น, lens = เลนส์, eye exam = การตรวจตา","nearsighted = สายตาสั้น, farsighted = สายตายาว","optometrist = นักทัศนมาตร"]]]},
+B:{
+ math:[["เอกซ์โพเนนเชียลและลอการิทึม",["log_a(b) = c หมายถึง aᶜ = b","log(xy) = log x + log y และ log(xⁿ) = n log x","2ˣ = 32 ได้ x = 5"]],
+  ["ลำดับและอนุกรม",["เลขคณิต aₙ = a₁ + (n − 1)d","ผลบวก Sₙ = n/2 (a₁ + aₙ)","เรขาคณิต aₙ = a₁rⁿ⁻¹"]],
+  ["แคลคูลัสเบื้องต้น",["d/dx (xⁿ) = nxⁿ⁻¹","∫xⁿ dx = xⁿ⁺¹/(n + 1) + C","อนุพันธ์ใช้หาความชันและค่าสูงสุดหรือต่ำสุด"]],
+  ["ความน่าจะเป็นและสถิติ",["nCr = n! / [r!(n − r)!]","P(A และ B) = P(A)·P(B) ถ้า A กับ B เป็นอิสระต่อกัน","ค่าเฉลี่ย = ผลรวม/จำนวนข้อมูล"]]],
+ phy:[["การหักเหของแสง",["ดัชนีหักเห n = c/v (c = 3×10⁸ m/s)","กฎของสเนลล์ n₁ sin θ₁ = n₂ sin θ₂","แสงเข้าตัวกลางที่ n มากขึ้นจะเบนเข้าหาเส้นปกติ","สะท้อนกลับหมดเกิดเมื่อแสงไปจาก n มากสู่ n น้อย และมุมตกกระทบมากกว่ามุมวิกฤต"]],
+  ["เลนส์บางและการเกิดภาพ",["1/f = 1/u + 1/v (u = ระยะวัตถุ, v = ระยะภาพ)","กำลังขยาย m = −v/u ถ้าค่าเป็นลบ ภาพจะหัวกลับ","เลนส์นูนมี f เป็นบวก ส่วนเลนส์เว้ามี f เป็นลบ"]],
+  ["กำลังเลนส์ (ไดออปเตอร์)",["P = 1/f โดย f มีหน่วยเป็นเมตร หน่วยของ P คือ D","f = 0.5 m จะได้ P = +2.00 D","ค่าที่เขียนในใบสั่งแว่นเช่น −2.00 ก็คือกำลังเลนส์ในหน่วย D"]],
+  ["สายตาผิดปกติและการแก้ไข",["สายตาสั้น (myopia) ภาพตกหน้าจอตา แก้ด้วยเลนส์เว้า (−)","สายตายาว (hyperopia) ภาพตกหลังจอตา แก้ด้วยเลนส์นูน (+)","สายตาเอียง (astigmatism) แก้ด้วยเลนส์ทรงกระบอก (cylinder)","สายตายาวตามอายุ (presbyopia) คือเลนส์ตาปรับโฟกัสได้น้อยลง","คนสายตาสั้นที่มีจุดไกลสุด 50 cm ใช้เลนส์ P = −1/0.5 = −2 D"]]],
+ bio:[["โครงสร้างตา",["กระจกตา (cornea) หักเหแสงมากที่สุด ประมาณ 2 ใน 3 ของกำลังหักเหทั้งหมดของตา","ม่านตา (iris) ปรับขนาดรูม่านตา (pupil)","เลนส์ตาเปลี่ยนความโค้งได้ด้วยกล้ามเนื้อซิลิอารี (accommodation)"]],
+  ["จอตาและเซลล์รับแสง",["เซลล์รูปแท่ง (rod) ไวต่อแสงสลัว เห็นเป็นขาวดำ","เซลล์รูปกรวย (cone) แยกสี ทำงานในที่สว่าง","โฟเวีย (fovea) มีเซลล์รูปกรวยหนาแน่นที่สุด จึงเห็นชัดที่สุด","จุดบอด (optic disc) ไม่มีเซลล์รับแสง"]],
+  ["ตากับสุขภาพ",["ขาดวิตามิน A ทำให้ตาบอดกลางคืน","สัญญาณประสาทเดินทางผ่านเส้นประสาทตาไปยังสมองส่วนท้ายทอย"]]],
+ chem:[["ปริมาณสารสัมพันธ์",["1 mol = 6.02×10²³ อนุภาค","จำนวน mol = มวล/มวลโมเลกุล เช่น น้ำ 18 g = 1 mol","ดุลสมการ 2H₂ + O₂ → 2H₂O"]],
+  ["กรด-เบส",["pH = −log[H⁺]","HCl 0.01 M แตกตัวสมบูรณ์ จึงได้ pH = 2"]],
+  ["พันธะเคมีและตารางธาตุ",["NaCl เป็นพันธะไอออนิก","หมู่ 18 คือแก๊สมีตระกูล ซึ่งเสถียรมาก"]]],
+ eng:[["Grammar ที่ออกสอบบ่อย",["look forward to + V-ing","Not only + กริยาช่วย + ประธาน ... but also (inversion)","Hardly/Scarcely had + S + V3 ... when ..."]],
+  ["คำศัพท์สายสุขภาพ",["deteriorate = แย่ลง, diagnose = วินิจฉัย","optometrist = นักทัศนมาตร, ophthalmologist = จักษุแพทย์","prescription = ใบสั่ง (แว่น/ยา)"]],
+  ["บทสนทนา",["Would you mind ...? ถ้ายินดีทำให้ ตอบ Not at all.","อ่านโจทย์ให้จบก่อน แล้วหาคำบอกน้ำเสียงหรืออารมณ์ของผู้พูด"]]]}};
+
+const Q=[
+/* A math */
+["A","math","x² − 5x + 6 = 0 มีคำตอบคือข้อใด",["x = 2, 3","x = −2, −3","x = 1, 6","x = −1, 6"],0,"แยกตัวประกอบได้ (x − 2)(x − 3) = 0 จึงได้ x = 2 หรือ x = 3"],
+["A","math","(a + b)² เท่ากับข้อใด",["a² + b²","a² + 2ab + b²","a² − 2ab + b²","2a + 2b"],1,"กำลังสองสมบูรณ์ (a + b)(a + b) = a² + 2ab + b²"],
+["A","math","sin 30° มีค่าเท่าใด",["1","√3/2","1/2","√2/2"],2,"ในสามเหลี่ยม 30-60-90 ด้านตรงข้ามมุม 30° ยาวครึ่งหนึ่งของด้านตรงข้ามมุมฉาก จึงได้ sin 30° = 1/2"],
+["A","math","A = {1,2,3}, B = {2,3,4} แล้ว A ∩ B คือข้อใด",["{1,2,3,4}","{2,3}","{1,4}","{}"],1,"อินเตอร์เซกชันคือสมาชิกที่อยู่ทั้งสองเซต ได้แก่ 2 และ 3"],
+["A","math","f(x) = 2x + 3 แล้ว f(4) เท่ากับข้อใด",["8","10","11","14"],2,"แทน x = 4 ได้ 2(4) + 3 = 11"],
+["A","math","ความชันของเส้นตรงที่ผ่านจุด (1,2) และ (3,8) เท่ากับข้อใด",["2","3","4","6"],1,"m = (8 − 2)/(3 − 1) = 6/2 = 3"],
+["A","math","ประพจน์ p → q เป็นเท็จเมื่อใด",["p เท็จ q จริง","p จริง q จริง","p จริง q เท็จ","p เท็จ q เท็จ"],2,"p → q เป็นเท็จกรณีเดียว คือเหตุจริงแต่ผลเท็จ"],
+["A","math","เซตที่มีสมาชิก 3 ตัวมีสับเซตทั้งหมดกี่เซต",["3","6","8","9"],2,"จำนวนสับเซตเท่ากับ 2ⁿ = 2³ = 8 (นับเซตว่างและตัวเองด้วย)"],
+/* A sci */
+["A","sci","วิ่ง 100 m ใช้เวลา 20 s มีอัตราเร็วเฉลี่ยเท่าใด",["2 m/s","5 m/s","20 m/s","2000 m/s"],1,"v = s/t = 100/20 = 5 m/s"],
+["A","sci","วัตถุมวล 2 kg มีความเร่ง 3 m/s² แรงลัพธ์ที่กระทำเท่ากับเท่าใด",["1.5 N","5 N","6 N","9 N"],2,"F = ma = 2 × 3 = 6 N"],
+["A","sci","ธาตุคาร์บอน (เลขอะตอม 6) มีโปรตอนกี่ตัว",["6","12","14","3"],0,"เลขอะตอมคือจำนวนโปรตอน จึงมี 6 ตัว"],
+["A","sci","ออร์แกเนลล์ใดทำหน้าที่สร้างพลังงานให้เซลล์",["ไรโบโซม","ไมโทคอนเดรีย","กอลจิบอดี","แวคิวโอล"],1,"ไมโทคอนเดรียเป็นที่เกิดการหายใจระดับเซลล์และสร้าง ATP"],
+["A","sci","สารละลายที่มี pH = 3 เป็นสารประเภทใด",["กรด","เบส","กลาง","บอกไม่ได้"],0,"pH น้อยกว่า 7 เป็นกรด"],
+["A","sci","แสงหักเหเมื่อผ่านจากอากาศเข้าไปในน้ำเพราะอะไร",["สีของแสงเปลี่ยน","ความเร็วแสงเปลี่ยน","ความถี่แสงเปลี่ยน","แสงถูกดูดกลืนทั้งหมด"],1,"ความเร็วแสงในน้ำน้อยกว่าในอากาศ ทิศทางจึงเปลี่ยน ส่วนความถี่ยังคงเดิม"],
+["A","sci","หน่วยของงานคือข้อใด",["นิวตัน","วัตต์","จูล","ปาสคาล"],2,"งาน W = Fs มีหน่วย N·m ซึ่งเรียกว่าจูล (J)"],
+["A","sci","เลนส์ชนิดใดรวมแสงขนานให้ไปตัดกันที่จุดโฟกัส",["เลนส์เว้า","เลนส์นูน","กระจกเงาราบ","ปริซึม"],1,"เลนส์นูนเป็นเลนส์รวมแสง ส่วนเลนส์เว้ากระจายแสง"],
+/* A eng */
+["A","eng","She ___ to school every day.",["go","goes","going","gone"],1,"ประธานเอกพจน์บุรุษที่ 3 ใน present simple ต้องเติม -es จึงเป็น goes"],
+["A","eng","If it rains tomorrow, I ___ stay at home.",["will","would","am","was"],0,"First conditional: If + present simple, will + V1"],
+["A","eng","I have lived here ___ 2020.",["for","since","in","at"],1,"since ใช้กับจุดเวลา ส่วน for ใช้กับช่วงเวลา"],
+["A","eng","คำว่า rapid มีความหมายใกล้กับข้อใดที่สุด",["slow","fast","quiet","heavy"],1,"rapid แปลว่าเร็ว เช่นเดียวกับ fast"],
+["A","eng","The letter ___ by my mother yesterday.",["writes","was written","is writing","wrote"],1,"เป็น passive voice ในอดีต: was + V3"],
+["A","eng","คำว่า nearsighted แปลว่าอะไร",["สายตายาว","สายตาสั้น","ตาบอดสี","สายตาเอียง"],1,"nearsighted (myopia) คือเห็นใกล้ชัด แต่มองไกลไม่ชัด"],
+/* B math */
+["B","math","log₂ 8 เท่ากับข้อใด",["2","3","4","8"],1,"2³ = 8 จึงได้ log₂ 8 = 3"],
+["B","math","ถ้า 2ˣ = 32 แล้ว x เท่ากับข้อใด",["4","5","6","16"],1,"32 = 2⁵ จึงได้ x = 5"],
+["B","math","sin²θ + cos²θ เท่ากับข้อใด",["0","1","2","tan θ"],1,"เป็นเอกลักษณ์ตรีโกณมิติพื้นฐาน มาจากทฤษฎีบทพีทาโกรัส"],
+["B","math","ลำดับเลขคณิตที่ a₁ = 3, d = 4 พจน์ที่ 10 เท่ากับข้อใด",["39","40","43","36"],0,"a₁₀ = 3 + (10 − 1)·4 = 3 + 36 = 39"],
+["B","math","อนุพันธ์ของ x³ คือข้อใด",["x²","3x²","3x³","x⁴/4"],1,"d/dx xⁿ = nxⁿ⁻¹ จึงได้ 3x²"],
+["B","math","โยนเหรียญ 2 เหรียญ ความน่าจะเป็นที่จะออกหัวทั้งคู่คือข้อใด",["1/2","1/3","1/4","3/4"],2,"ผลลัพธ์ที่เป็นไปได้มี HH, HT, TH, TT และมีแบบที่ต้องการแบบเดียว จึงได้ 1/4"],
+["B","math","5C2 เท่ากับข้อใด",["10","20","25","60"],0,"5!/(2!·3!) = 120/(2·6) = 10"],
+["B","math","∫₀³ 2x dx เท่ากับข้อใด",["6","9","3","18"],1,"ปฏิยานุพันธ์คือ x² จึงได้ 3² − 0² = 9"],
+/* B phy */
+["B","phy","เลนส์ความยาวโฟกัส +0.5 m มีกำลังเลนส์เท่าใด",["+0.5 D","+2 D","−2 D","+5 D"],1,"P = 1/f = 1/0.5 = +2 D (f ต้องอยู่ในหน่วยเมตร)"],
+["B","phy","คนสายตาสั้น (myopia) ควรใช้เลนส์ชนิดใด",["เลนส์นูน (+)","เลนส์เว้า (−)","เลนส์ทรงกระบอกอย่างเดียว","ไม่ต้องใช้เลนส์"],1,"ภาพตกหน้าจอตา จึงใช้เลนส์เว้ากระจายแสงก่อน เพื่อให้ภาพถอยไปตกบนจอตาพอดี"],
+["B","phy","คนสายตายาว (hyperopia) ภาพของวัตถุตกที่ใดเมื่อไม่ได้ใส่แว่น",["หน้าจอตา","บนจอตา","หลังจอตา","ที่กระจกตา"],2,"ตามีกำลังหักเหน้อยไปหรือลูกตาสั้น ภาพจึงตกหลังจอตา แก้ด้วยเลนส์นูน"],
+["B","phy","แสงในแก้วมีความเร็ว 2×10⁸ m/s ดัชนีหักเหของแก้วเท่ากับเท่าใด",["0.67","1.33","1.5","2.0"],2,"n = c/v = (3×10⁸)/(2×10⁸) = 1.5"],
+["B","phy","วางวัตถุห่างเลนส์นูน (f = 10 cm) 30 cm ภาพเกิดห่างจากเลนส์เท่าใด",["7.5 cm","15 cm","20 cm","30 cm"],1,"1/v = 1/10 − 1/30 = 2/30 จึงได้ v = 15 cm (เป็นภาพจริง)"],
+["B","phy","จากข้อก่อน (u = 30 cm, v = 15 cm) กำลังขยายของภาพเท่ากับเท่าใด",["+2","−2","−0.5","+0.5"],2,"m = −v/u = −15/30 = −0.5 ภาพหัวกลับและมีขนาดครึ่งหนึ่งของวัตถุ"],
+["B","phy","คนสายตาสั้นมีจุดไกลสุด (far point) 50 cm ต้องใช้เลนส์กำลังเท่าใด",["+2 D","−2 D","−0.5 D","−5 D"],1,"ต้องใช้เลนส์เว้าที่มี f = −0.5 m จึงได้ P = 1/(−0.5) = −2 D"],
+["B","phy","สายตาเอียง (astigmatism) แก้ด้วยเลนส์แบบใด",["เลนส์ทรงกลมเว้า","เลนส์ทรงกระบอก","ปริซึม","เลนส์นูนธรรมดา"],1,"กระจกตาโค้งไม่เท่ากันในแต่ละแนว จึงใช้เลนส์ทรงกระบอก (ค่า CYL และ AXIS ในใบสั่งแว่น)"],
+["B","phy","การสะท้อนกลับหมดเกิดขึ้นได้เมื่อใด",["แสงไปจาก n น้อยสู่ n มาก","แสงไปจาก n มากสู่ n น้อย และมุมตกกระทบมากกว่ามุมวิกฤต","มุมตกกระทบเป็น 0°","ทุกครั้งที่แสงกระทบผิว"],1,"ต้องเข้าทั้งสองเงื่อนไข หลักนี้ใช้ในเส้นใยนำแสงและเครื่องมือตรวจตาบางชนิด"],
+["B","phy","แสงที่ตามนุษย์มองเห็นมีความยาวคลื่นประมาณเท่าใด",["10–100 nm","400–700 nm","1–10 mm","1–10 m"],1,"แสงที่มองเห็นได้อยู่ราว 400 nm (ม่วง) ถึง 700 nm (แดง)"],
+/* B bio */
+["B","bio","ส่วนใดของตาหักเหแสงมากที่สุด",["เลนส์ตา","กระจกตา (cornea)","วุ้นตา","จอตา"],1,"กระจกตาให้กำลังหักเหประมาณ 2 ใน 3 ของทั้งหมด เพราะเป็นรอยต่อระหว่างอากาศกับเนื้อเยื่อ"],
+["B","bio","เซลล์รับแสงชนิดใดทำให้เรามองเห็นสี",["เซลล์รูปแท่ง","เซลล์รูปกรวย","เซลล์ปมประสาท","เซลล์ไบโพลาร์"],1,"เซลล์รูปกรวยมีหลายชนิดที่ไวต่อความยาวคลื่นต่างกัน จึงแยกสีได้"],
+["B","bio","การปรับโฟกัสมองใกล้ (accommodation) อาศัยโครงสร้างใด",["ม่านตา","กล้ามเนื้อซิลิอารีและเลนส์ตา","กระจกตา","เส้นประสาทตา"],1,"กล้ามเนื้อซิลิอารีหดตัว เลนส์ตาจึงโป่งขึ้นและมีกำลังหักเหมากขึ้น"],
+["B","bio","จุดบอด (blind spot) ของตาเกิดจากอะไร",["เป็นบริเวณที่เซลล์รูปกรวยหนาแน่น","เป็นบริเวณที่เส้นประสาทตาออกจากลูกตาและไม่มีเซลล์รับแสง","มีเลือดออก","กระจกตาขุ่น"],1,"ออปติกดิสก์ไม่มีเซลล์รับแสง จึงมองไม่เห็นภาพที่ตกตรงจุดนั้น"],
+["B","bio","บริเวณใดของจอตามองเห็นได้ชัดที่สุด",["จุดบอด","โฟเวีย","ขอบจอตา","ม่านตา"],1,"โฟเวียมีเซลล์รูปกรวยหนาแน่นที่สุด"],
+["B","bio","การขาดวิตามินใดทำให้ตาบอดกลางคืน",["วิตามิน A","วิตามิน B1","วิตามิน C","วิตามิน D"],0,"วิตามิน A ใช้สร้างโรดอปซินในเซลล์รูปแท่ง"],
+["B","bio","โครงสร้างใดควบคุมปริมาณแสงที่เข้าสู่ตา",["ม่านตา (iris)","เลนส์ตา","จอตา","ตาขาว"],0,"ม่านตาปรับขนาดรูม่านตาให้เล็กลงในที่สว่าง และใหญ่ขึ้นในที่มืด"],
+/* B chem */
+["B","chem","น้ำ (H₂O) 18 กรัม มีกี่โมล",["0.5","1","2","18"],1,"มวลโมเลกุลของน้ำคือ 2(1) + 16 = 18 จึงได้ 18/18 = 1 mol"],
+["B","chem","สารละลาย HCl 0.01 M มี pH เท่าใด",["1","2","3","12"],1,"[H⁺] = 10⁻² จึงได้ pH = 2"],
+["B","chem","พันธะใน NaCl เป็นพันธะชนิดใด",["โคเวเลนต์","ไอออนิก","โลหะ","ไฮโดรเจน"],1,"Na ให้อิเล็กตรอนแก่ Cl แล้วเกิดไอออนบวกและลบที่ดึงดูดกัน"],
+["B","chem","ธาตุหมู่ 18 เรียกว่าอะไร",["โลหะแอลคาไล","แฮโลเจน","แก๊สมีตระกูล","โลหะทรานซิชัน"],2,"แก๊สมีตระกูลมีเวเลนซ์อิเล็กตรอนครบ จึงเสถียร"],
+["B","chem","ดุลสมการ _H₂ + O₂ → _H₂O ได้สัมประสิทธิ์ของ H₂O เท่าใด",["1","2","3","4"],1,"สมการที่ดุลแล้วคือ 2H₂ + O₂ → 2H₂O"],
+["B","chem","1 โมลของสารมีจำนวนอนุภาคเท่าใด",["6.02×10²³","3×10⁸","1.6×10⁻¹⁹","9.8"],0,"เลขอาโวกาโดร 6.02×10²³"],
+/* B eng */
+["B","eng","The patient's vision has ___ over the past year. (got worse)",["improved","deteriorated","recovered","sharpened"],1,"deteriorate = แย่ลง"],
+["B","eng","I'm looking forward to ___ you soon.",["see","seeing","seen","saw"],1,"look forward to ตามด้วย V-ing เพราะ to ในที่นี้เป็นบุพบท"],
+["B","eng","Not only ___ he study medicine, but he also plays in a band.",["do","does","is","has"],1,"ขึ้นต้นด้วย Not only ต้องสลับที่ (inversion) ใช้ does + S + V1"],
+["B","eng","Hardly had I arrived ___ it started to rain.",["than","when","then","so"],1,"โครงสร้าง Hardly/Scarcely had ... when ..."],
+["B","eng","A: Would you mind opening the window?  B: ___",["Yes, I would open it.","Not at all.","No, I mind.","I'm minding."],1,"Not at all. แปลว่าไม่รังเกียจและยินดีทำให้"],
+["B","eng","An optometrist is a person who ___.",["performs heart surgery","examines eyes and prescribes lenses","fixes teeth","sells medicine only"],1,"นักทัศนมาตรตรวจวัดสายตาและสั่งเลนส์แก้ไขสายตา"]
+].map((r,i)=>({id:"q"+i,t:r[0],s:r[1],q:r[2],c:r[3],a:r[4],e:r[5]}));
+
+const PATH={
+A:[["ตอนนี้","เลือกแผนการเรียนวิทย์-คณิตตอน ม.4 เพราะสายสุขภาพทุกสาขารวมถึงทัศนมาตรศาสตร์ต้องใช้"],["ก่อนสอบเข้า ม.4","ทบทวนคณิต วิทย์ และอังกฤษของ ม.1–3 ทำข้อสอบเก่าของโรงเรียนเป้าหมาย"],["ม.4","เก็บเกรดวิทย์-คณิตให้ดี เกรดเฉลี่ยใช้ในรอบ Portfolio และ Quota"],["ม.4–5","สะสมผลงาน เช่น ค่ายวิทยาศาสตร์ โครงงานเรื่องแสงหรือการมองเห็น และกิจกรรมจิตอาสาด้านสุขภาพ"],["ม.6","สอบ TGAT/TPAT และ A-Level แล้วยื่น TCAS"]],
+B:[["ตอนนี้ (ม.5)","ปิดเนื้อหา ม.4–5 ให้แน่น โดยเฉพาะฟิสิกส์เรื่องแสงและคณิตพื้นฐาน เริ่มทำ Portfolio"],["ปิดเทอม ม.5","ทบทวนเนื้อหาทั้งหมด ทำข้อสอบเก่า TGAT และ A-Level ฟิสิกส์ เคมี ชีวะ คณิต อังกฤษ"],["ต้น ม.6","รอบ 1 Portfolio ยื่นผลงานและเกรด ตรวจเกณฑ์ของแต่ละคณะให้ละเอียด"],["ราวปลายปี","สอบ TGAT/TPAT (ช่วงประมาณ ธ.ค.)"],["ราวต้นปีถัดไป","สอบ A-Level (ช่วงประมาณ มี.ค.) แล้วยื่นรอบ 2 Quota และรอบ 3 Admission"]]};
+
+/* ---------- STATE ---------- */
+const KEY="tutor-v1";
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const mk=(name,track)=>({id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,track,xp:0,streak:0,last:"",ans:{},wrong:[],min:{},exam:"",examName:""});
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
+if(!S||!Array.isArray(S.ps)||!S.ps.length)S={ps:[mk("น้องคนโต","B"),mk("น้องคนเล็ก","A")],act:0,at:0,fresh:true};
+const P=()=>S.ps[S.act]||S.ps[0];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+
+let db=null,uid=null,saveT=null,saving=false,dirty=false;
+function save(){S.at=Date.now();delete S.fresh;try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}
+  if(db&&uid){dirty=true;clearTimeout(saveT);saveT=setTimeout(flush,1500)}}
+async function flush(){if(saving||!dirty)return;saving=true;dirty=false;
+  try{await db.collection("data/users/"+uid).doc("progress").set({json:JSON.stringify(S),at:S.at})}catch(e){}
+  saving=false;if(dirty)flush()}
+
+/* ---------- ROUTING ---------- */
+const VIEWS=["home","learn","quiz","tutor","path"];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"home";
+  VIEWS.forEach(n=>{$("v-"+n).hidden=n!==v});
+  document.querySelectorAll("nav a").forEach(a=>a.toggleAttribute("aria-current",a.getAttribute("href")==="#"+v));
+  if(v==="learn")renderLearn();if(v==="quiz"&&$("quizRun").hidden&&$("quizDone").hidden)renderQuizMenu();if(v==="path")renderPath();if(v==="home")renderHome();scrollTo(0,0)}
+addEventListener("hashchange",route);
+
+/* ---------- HOME ---------- */
+const subs=()=>SUBJ[P().track];
+function mastery(s){const qs=Q.filter(q=>q.t===P().track&&q.s===s);const ok=qs.filter(q=>P().ans[q.id]&&P().ans[q.id].ok).length;return qs.length?ok/qs.length:0}
+const ACU=["20/200","20/100","20/70","20/50","20/40","20/30","20/20"];
+const LET=["E","F P","T O Z","L P E D","P E C F D","E D F C Z P","F E L O P Z D"];
+function renderSnellen(){const ss=subs();const rows=[["","E",58,"เป้าหมายของเรา",1]].concat(ss.map(([k,n],i)=>[ACU[Math.min(6,i+2)],LET[Math.min(6,i+1)],Math.max(18,46-i*7),n,mastery(k)]));
+  $("snellen").innerHTML=rows.map((r,i)=>{const m=r[4];const blur=i===0?0:((1-m)*5).toFixed(1);
+    return `<div class="sl${i===rows.length-1?" target":""}"><span class="ac">${r[0]}</span><span><span class="lt" style="font-size:${r[2]}px;filter:blur(${blur}px)">${esc(r[1])}</span><span class="nm">${esc(r[3])}</span></span><span class="pc">${i===0?"":Math.round(m*100)+"%"}</span></div>`}).join("")}
+function daysLeft(){if(!P().exam)return null;const [y,m,d]=P().exam.split("-").map(Number);const t=new Date(y,m-1,d);const n=new Date();n.setHours(0,0,0,0);return Math.round((t-n)/864e5)}
+function renderHome(){const p=P();$("hdrName").textContent=p.name;$("hello").textContent="สวัสดี "+p.name;$("trackLine").textContent=TRACK[p.track];
+  $("profSel").innerHTML=S.ps.map((x,i)=>`<option value="${i}"${i===S.act?" selected":""}>${esc(x.name)}</option>`).join("");
+  renderSnellen();
+  const live=p.last===today()||p.last===yesterday();$("stStreak").textContent=live?p.streak:0;$("stXp").textContent=p.xp;
+  const dl=daysLeft();$("stDays").textContent=dl===null?"–":Math.max(0,dl);$("stDaysL").textContent=dl===null?"ตั้งวันสอบ":"วัน · "+(p.examName||"วันสอบ");
+  $("minToday").textContent=p.min[today()]||0;
+  const ss=subs().map(([k,n])=>[k,n,mastery(k)]).sort((a,b)=>a[2]-b[2]);const weak=ss[0],nx=ss[1];
+  const wr=p.wrong.length;const items=[
+   [`อ่านบทเรียน “${weak[1]}”`,`วิชานี้ยังเห็นไม่ชัดที่สุดในแผนภูมิ (${Math.round(weak[2]*100)}%)`,"#learn",weak[0]],
+   [`ทำข้อสอบ ${weak[1]} 10 ข้อ`,"อ่านเฉลยทุกข้อ แม้จะตอบถูกก็ตาม","#quiz",weak[0]],
+   wr?[`ทวนข้อที่เคยผิด ${wr} ข้อ`,"ทำซ้ำจนกว่าจะถูก ข้อที่ถูกแล้วจะออกจากรายการเอง","#quiz","wrong"]:[`ทำข้อสอบ ${nx[1]}`,"สลับวิชาบ้าง ช่วยให้จำได้ทน","#quiz",nx[0]],
+   ["อ่านต่อเนื่อง 25 นาที 1 รอบ","ใช้ตัวจับเวลาด้านล่าง","",""],
+   ["ถามครู AI 1 เรื่องที่ยังสงสัย","ถามได้เต็มที่ ไม่มีคำถามไหนที่ไม่ควรถาม","#tutor",""]];
+  $("plan").innerHTML=items.map((it,i)=>`<li><span class="n">${i+1}</span><div><b>${it[2]?`<a href="${it[2]}" data-go="${it[3]}">${esc(it[0])}</a>`:esc(it[0])}</b><div class="small muted">${esc(it[1])}</div></div></li>`).join("")}
+function yesterday(){const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function touch(){const p=P(),t=today();if(p.last===t)return;p.streak=p.last===yesterday()?p.streak+1:1;p.last=t}
+
+$("plan").addEventListener("click",e=>{const a=e.target.closest("a[data-go]");if(!a||!a.dataset.go)return;
+  if(a.getAttribute("href")==="#learn")learnSel=a.dataset.go;
+  if(a.getAttribute("href")==="#quiz"){e.preventDefault();location.hash="quiz";startQuiz(a.dataset.go)}});
+$("profSel").addEventListener("change",e=>{S.act=+e.target.value;save();chatLog=[];renderChat();route()});
+let editing=-1;
+function openProf(i){editing=i;const p=i>=0?S.ps[i]:null;$("profDlgT").textContent=p?"แก้ไขผู้เรียน":"เพิ่มผู้เรียน";$("pName").value=p?p.name:"";$("pTrack").value=p?p.track:"A";$("profDlg").showModal()}
+$("addProf").onclick=()=>openProf(-1);$("editProf").onclick=()=>openProf(S.act);
+$("profDlg").addEventListener("close",()=>{if($("profDlg").returnValue!=="ok")return;const n=$("pName").value.trim();if(!n)return;
+  if(editing>=0){S.ps[editing].name=n;S.ps[editing].track=$("pTrack").value}else{S.ps.push(mk(n,$("pTrack").value));S.act=S.ps.length-1}save();route()});
+
+/* timer */
+let tLeft=1500,tRun=null,tBreak=false,tAcc=0;
+const fmt=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+function tick(){tLeft--;if(!tBreak){tAcc++;if(tAcc>=60){tAcc=0;const p=P(),t=today();p.min[t]=(p.min[t]||0)+1;touch();save();$("minToday").textContent=p.min[t]}}
+  if(tLeft<=0){tBreak=!tBreak;tLeft=tBreak?300:1500;$("tMode").textContent=tBreak?"ช่วงพัก: ลุกเดิน มองไกล ๆ ให้ตาได้พัก (กฎ 20-20-20)":"ช่วงอ่าน: อ่าน 25 นาที แล้วพัก 5 นาที";if(tBreak){P().xp+=20;save()}}
+  $("timer").textContent=fmt(tLeft)}
+$("tStart").onclick=()=>{if(tRun){clearInterval(tRun);tRun=null;$("tStart").textContent="ทำต่อ"}else{tRun=setInterval(tick,1000);$("tStart").textContent="หยุดชั่วคราว"}};
+$("tReset").onclick=()=>{clearInterval(tRun);tRun=null;tBreak=false;tLeft=1500;$("timer").textContent=fmt(tLeft);$("tStart").textContent="เริ่ม"};
+
+/* ---------- LEARN ---------- */
+let learnSel=null;
+function chips(el,cur,cb){el.innerHTML=subs().map(([k,n])=>`<button class="chip" aria-pressed="${k===cur}" data-k="${k}">${esc(n)}</button>`).join("");el.onclick=e=>{const b=e.target.closest("button");if(b)cb(b.dataset.k)}}
+function renderLearn(){const ss=subs();if(!ss.some(s=>s[0]===learnSel))learnSel=ss[0][0];
+  chips($("learnSubj"),learnSel,k=>{learnSel=k;renderLearn()});
+  $("lessons").innerHTML=LES[P().track][learnSel].map(([t,pts])=>`<div class="card"><h3>${esc(t)}</h3><ul>${pts.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")+
+   `<div class="card tint"><h3>พร้อมแล้วหรือยัง</h3><p class="muted">ลองทำข้อสอบวิชานี้ดูว่าเข้าใจจริงไหม</p><button class="pri" id="goQuiz">ทำข้อสอบวิชานี้</button></div>`;
+  $("goQuiz").onclick=()=>{location.hash="quiz";startQuiz(learnSel)}}
+
+/* ---------- QUIZ ---------- */
+let qs=[],qi=0,qScore=0,qKind="",qAnswered=false;
+function renderQuizMenu(){$("quizPick").hidden=false;$("quizRun").hidden=true;$("quizDone").hidden=true;const p=P();
+  const cards=subs().map(([k,n])=>{const tot=Q.filter(q=>q.t===p.track&&q.s===k).length;return `<div class="card"><h3>${esc(n)}</h3><p class="muted small">${tot} ข้อในคลัง · เข้าใจแล้ว ${Math.round(mastery(k)*100)}%</p><button class="pri" data-q="${k}">เริ่มทำ</button></div>`});
+  cards.push(`<div class="card tint"><h3>ทวนข้อที่เคยผิด</h3><p class="muted small">ค้างอยู่ ${p.wrong.length} ข้อ</p><button data-q="wrong"${p.wrong.length?"":" disabled"}>ทวนเลย</button></div>`);
+  cards.push(`<div class="card tint" id="aiGenCard"><h3>ข้อสอบใหม่จากครู AI</h3><p class="muted small">ครู AI ออกข้อสอบใหม่ 5 ข้อตามวิชาที่ยังอ่อน</p><select id="genSubj" aria-label="วิชา">${subs().map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("")}</select> <button data-q="ai">ออกข้อสอบ</button><p class="small muted" id="genMsg"></p></div>`);
+  $("quizMenu").innerHTML=cards.join("");if(!sample)$("aiGenCard").hidden=true}
+$("quizMenu").addEventListener("click",e=>{const b=e.target.closest("button[data-q]");if(b)startQuiz(b.dataset.q)});
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+async function startQuiz(k){const p=P();qKind=k;let pool;
+  if(k==="ai"){const s=$("genSubj").value;const ok=await genQuiz(s);if(!ok)return;pool=ok}
+  else if(k==="wrong")pool=Q.filter(q=>p.wrong.includes(q.id));
+  else pool=Q.filter(q=>q.t===p.track&&q.s===k);
+  if(!pool.length){renderQuizMenu();return}
+  qs=shuffle(pool).slice(0,10);qi=0;qScore=0;$("quizPick").hidden=true;$("quizDone").hidden=true;$("quizRun").hidden=false;showQ()}
+function showQ(){const q=qs[qi];qAnswered=false;const sn=(subs().find(s=>s[0]===q.s)||["","ข้อสอบ"])[1];
+  $("qHead").textContent=`${sn} · ข้อ ${qi+1}/${qs.length}`;$("qBar").style.width=(qi/qs.length*100)+"%";
+  $("qText").textContent=q.q;$("qExp").hidden=true;$("qNext").hidden=true;$("qAsk").hidden=true;
+  $("qOpts").innerHTML=q.c.map((c,i)=>`<button class="opt" data-i="${i}">${"กขคง"[i]}. ${esc(c)}</button>`).join("")}
+$("qOpts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b||qAnswered)return;qAnswered=true;const q=qs[qi],i=+b.dataset.i,ok=i===q.a,p=P();
+  [...$("qOpts").children].forEach((x,j)=>{x.disabled=true;if(j===q.a)x.classList.add("right");else if(j===i)x.classList.add("wrong")});
+  $("qExp").textContent=(ok?"ถูกต้อง! ":"ยังไม่ใช่ คำตอบคือ "+"กขคง"[q.a]+". ")+q.e;$("qExp").hidden=false;
+  if(ok){qScore++;p.xp+=10}else p.xp+=2;
+  if(!q.gen){const r=p.ans[q.id]||{ok:false,n:0};r.n++;if(ok)r.ok=true;p.ans[q.id]=r;
+    if(ok)p.wrong=p.wrong.filter(x=>x!==q.id);else if(!p.wrong.includes(q.id))p.wrong.push(q.id)}
+  touch();save();$("qNext").hidden=false;$("qNext").textContent=qi===qs.length-1?"ดูผลคะแนน":"ข้อต่อไป";$("qAsk").hidden=!sample;$("qNext").focus()});
+$("qNext").onclick=()=>{qi++;if(qi<qs.length)showQ();else finish()};
+$("qQuit").onclick=renderQuizMenu;$("dMenu").onclick=renderQuizMenu;$("dAgain").onclick=()=>qKind==="ai"?renderQuizMenu():startQuiz(qKind);
+function finish(){$("quizRun").hidden=true;$("quizDone").hidden=false;const pct=qScore/qs.length;
+  $("dTitle").textContent=`ได้ ${qScore} จาก ${qs.length} ข้อ`;
+  $("dText").textContent=pct>=.8?"เยี่ยมมาก! วิชานี้เริ่มเห็นชัดแล้ว ลองไปเก็บวิชาที่ยังอ่อนต่อ":pct>=.5?"ดีแล้ว อ่านเฉลยข้อที่ผิดอีกรอบ แล้วกลับมาทวนวันพรุ่งนี้":"ไม่เป็นไร ทุกคนเริ่มจากตรงนี้ ลองอ่านบทเรียนสรุปก่อน แล้วค่อยกลับมาทำใหม่";
+  $("dAgain").disabled=qKind==="wrong"&&!P().wrong.length}
+$("qAsk").onclick=()=>{const q=qs[qi];location.hash="tutor";ask(`ช่วยอธิบายข้อนี้ให้ละเอียดทีละขั้น และบอกเทคนิคจำ:\n${q.q}\nตัวเลือก: ${q.c.map((c,i)=>"กขคง"[i]+". "+c).join("  ")}\nเฉลย: ${"กขคง"[q.a]}`)};
+
+/* ---------- AI ---------- */
+let sample=null,chatLog=[],busy=false,ctl=null;
+const sys=()=>`คุณคือครูติวเตอร์ส่วนตัวที่ใจดี อดทน และแม่นยำ สอนนักเรียนไทยชื่อ ${P().name} ระดับ ${TRACK[P().track]} เป้าหมายระยะยาวคือเรียนต่อคณะทัศนมาตรศาสตร์
+ตอบเป็นภาษาไทยที่เข้าใจง่าย อธิบายทีละขั้น ใช้ตัวอย่างใกล้ตัว ถ้าเป็นโจทย์ให้ชวนคิดก่อนแล้วจึงเฉลย เชื่อมโยงกับเรื่องแสง เลนส์ และดวงตาเมื่อเหมาะสม
+ห้ามใช้ Markdown หรือสัญลักษณ์ # และ * ให้เขียนเป็นข้อความธรรมดาแบ่งย่อหน้า ถ้าไม่แน่ใจข้อมูลเช่นเกณฑ์รับสมัคร ให้บอกตรง ๆ และแนะนำให้ตรวจที่ mytcas.com`;
+const STARTERS={A:["สรุปสมการกำลังสองแบบเข้าใจง่าย","ขึ้น ม.4 สายวิทย์-คณิตต้องเตรียมอะไรบ้าง","จัดตารางอ่านหนังสือช่วงปิดเทอมให้หน่อย","ทำไมคนสายตาสั้นต้องใส่แว่น"],
+ B:["อธิบายสูตร 1/f = 1/u + 1/v พร้อมตัวอย่าง","ทัศนมาตรศาสตร์ต่างจากจักษุแพทย์อย่างไร","วางแผนอ่าน A-Level ฟิสิกส์ 3 เดือน","ค่า SPH, CYL, AXIS ในใบสั่งแว่นคืออะไร"]};
+function renderChat(){$("starters").innerHTML=STARTERS[P().track].map(s=>`<button class="chip">${esc(s)}</button>`).join("");
+  const c=$("chat");c.innerHTML="";if(!chatLog.length){const d=document.createElement("div");d.className="msg a";d.textContent=`สวัสดีครับ ${P().name} วันนี้อยากเรียนเรื่องอะไร พิมพ์ถามได้เลย หรือเลือกหัวข้อด้านบนก็ได้`;c.append(d)}
+  chatLog.forEach(m=>{const d=document.createElement("div");d.className="msg "+(m.role==="user"?"u":"a");d.textContent=m.content;c.append(d)});c.scrollTop=c.scrollHeight}
+$("starters").addEventListener("click",e=>{const b=e.target.closest("button");if(b)ask(b.textContent)});
+$("askForm").addEventListener("submit",e=>{e.preventDefault();const v=$("askIn").value.trim();if(v){$("askIn").value="";ask(v)}});
+$("askIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))$("askForm").requestSubmit()});
+$("chatClear").onclick=()=>{if(ctl)ctl.abort();chatLog=[];renderChat()};
+async function ask(text){if(!sample||busy)return;busy=true;$("askBtn").disabled=true;
+  chatLog.push({role:"user",content:text});renderChat();
+  const bub=document.createElement("div");bub.className="msg a";bub.textContent="กำลังคิด…";$("chat").append(bub);
+  const msgs=chatLog.slice(-12);if(msgs[0].role!=="user")msgs.shift();
+  msgs[0]={role:"user",content:sys()+"\n\nคำถาม: "+msgs[0].content};
+  ctl=new AbortController();
+  try{const r=await sample(msgs,{cache:false,signal:ctl.signal,onText:({text})=>{bub.textContent=text;$("chat").scrollTop=$("chat").scrollHeight}});
+    chatLog.push({role:"assistant",content:r.text});P().xp+=3;touch();save()}
+  catch(e){chatLog.pop();if(e&&e.code==="not_granted"){bub.textContent="ยังไม่ได้อนุญาตให้ใช้ครู AI";}else if(e&&e.code==="rate_limited")bub.textContent="ถามถี่เกินไป รอสักครู่แล้วลองใหม่นะ";else if(e&&e.name!=="AbortError")bub.textContent="ตอนนี้ครู AI ตอบไม่ได้ ลองใหม่อีกครั้ง"}
+  busy=false;$("askBtn").disabled=false;renderChat()}
+async function genQuiz(s){const sn=subs().find(x=>x[0]===s)[1];$("genMsg").textContent="ครู AI กำลังออกข้อสอบ…";
+  try{const v=await sample.json(`ออกข้อสอบปรนัย 4 ตัวเลือกภาษาไทย 5 ข้อ วิชา ${sn} ระดับ ${TRACK[P().track]} แนวข้อสอบ${P().track==="B"?" TGAT/A-Level":"เข้า ม.4"} ความยากปานกลางถึงยาก ตรวจคำตอบให้ถูกต้องแน่นอน
+ตอบเป็น JSON array เท่านั้น แต่ละข้อมีรูปแบบ {"q":"โจทย์","c":["ก","ข","ค","ง"],"a":ดัชนีคำตอบที่ถูก 0-3,"e":"คำอธิบายสั้น ๆ"} ห้ามใช้ Markdown`,{modelTier:"default"});
+    const arr=(Array.isArray(v)?v:[]).filter(x=>x&&typeof x.q==="string"&&Array.isArray(x.c)&&x.c.length===4&&Number.isInteger(x.a)&&x.a>=0&&x.a<4)
+      .map((x,i)=>({id:"g"+i,gen:true,t:P().track,s,q:String(x.q),c:x.c.map(String),a:x.a,e:String(x.e||"")}));
+    if(!arr.length)throw 0;$("genMsg").textContent="";return arr}
+  catch(e){$("genMsg").textContent=e&&e.code==="rate_limited"?"ขอถี่เกินไป รอสักครู่":"ออกข้อสอบไม่สำเร็จ ลองใหม่อีกครั้ง";return null}}
+
+/* ---------- PATH ---------- */
+function renderPath(){const p=P();$("pathTitle").textContent="แผนของ "+p.name+" ("+(p.track==="A"?"ม.3 → ม.4":"ม.5 → ม.6")+")";
+  $("pathTl").innerHTML=PATH[p.track].map(([w,t])=>`<li><b>${esc(w)}</b><span>${esc(t)}</span></li>`).join("");
+  $("examDate").value=p.exam||"";$("examName").value=p.examName||""}
+$("examSave").onclick=()=>{P().exam=$("examDate").value;P().examName=$("examName").value.trim();save();$("examSave").textContent="บันทึกแล้ว";setTimeout(()=>$("examSave").textContent="บันทึก",1500)};
+
+renderChat();route();
+
+/* ---------- CAPABILITIES ---------- */
+(async()=>{try{sample=await claude.use("sample")}catch{sample=null}
+  $("aiOff").hidden=!!sample;$("aiOn").hidden=!sample;if(!$("v-quiz").hidden&&!$("quizPick").hidden)renderQuizMenu()})();
+$("aiOff").hidden=true;
+(async()=>{try{const u=await claude.use("user");const d=await claude.use("db");if(!u||!d)return;const id=await u.id();if(!id)return;
+  db=d;uid=id;const snap=await db.collection("data/users/"+uid).doc("progress").get();
+  if(snap.exists){const body=snap.data();const r=JSON.parse(body.json);if(r&&Array.isArray(r.ps)&&r.ps.length&&(S.fresh||(r.at||0)>(S.at||0))){S=r;try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}route()}}
+  else if(!S.fresh)save()}catch(e){}})();
+}
+</script>
+</body>
+</html>
