@@ -321,12 +321,13 @@ A:[["ตอนนี้","เลือกแผนการเรียนวิ
 B:[["ตอนนี้ (ม.5)","ปิดเนื้อหา ม.4–5 ให้แน่น โดยเฉพาะฟิสิกส์เรื่องแสงและคณิตพื้นฐาน เริ่มทำ Portfolio"],["ปิดเทอม ม.5","ทบทวนเนื้อหาทั้งหมด ทำข้อสอบเก่า TGAT และ A-Level ฟิสิกส์ เคมี ชีวะ คณิต อังกฤษ"],["ต้น ม.6","รอบ 1 Portfolio ยื่นผลงานและเกรด ตรวจเกณฑ์ของแต่ละคณะให้ละเอียด"],["ราวปลายปี","สอบ TGAT/TPAT (ช่วงประมาณ ธ.ค.)"],["ราวต้นปีถัดไป","สอบ A-Level (ช่วงประมาณ มี.ค.) แล้วยื่นรอบ 2 Quota และรอบ 3 Admission"]]};
 
 /* ---------- STATE ---------- */
-const KEY="tutor-v1";
+const LOCK=document.documentElement.dataset.track||"";
+const KEY="tutor-v1"+(LOCK?"-"+LOCK:"");
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const mk=(name,track)=>({id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,track,xp:0,streak:0,last:"",ans:{},wrong:[],min:{},exam:"",examName:""});
 let S=null;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
-if(!S||!Array.isArray(S.ps)||!S.ps.length)S={ps:[mk("น้องคนโต","B"),mk("น้องคนเล็ก","A")],act:0,at:0,fresh:true};
+if(!S||!Array.isArray(S.ps)||!S.ps.length)S={ps:LOCK?[mk(LOCK==="A"?"น้อง ม.3":"น้อง ม.5",LOCK)]:[mk("น้องคนโต","B"),mk("น้องคนเล็ก","A")],act:0,at:0,fresh:true};
 const P=()=>S.ps[S.act]||S.ps[0];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
