@@ -74,16 +74,25 @@ dialog{border:0;border-radius:18px;padding:22px;background:var(--card);color:var
 dialog::backdrop{background:rgba(5,10,25,.55)}
 label{display:block;margin:10px 0 4px;font-weight:500}
 [hidden]{display:none!important}
+.pc-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:14px;background:var(--tint)}
+.badge.bad{background:color-mix(in srgb,var(--red) 16%,var(--card));color:var(--red)}.badge.good{background:color-mix(in srgb,var(--ok) 16%,var(--card));color:var(--ok)}
+.hb{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.5em;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+.hb .tr{height:10px;background:var(--tint);border-radius:9px;overflow:hidden}.hb .tr i{display:block;height:100%;background:var(--blue)}
+.hb .v{text-align:right;white-space:nowrap;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}td.num,th.num{text-align:right;white-space:nowrap}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px;margin-top:12px}
 a{color:var(--blue)}
-@media(max-width:600px){.tl li{grid-template-columns:minmax(0,1fr);gap:2px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat{padding:10px 8px}.card{padding:16px}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}.hb{grid-template-columns:5.5em minmax(0,1fr) 3.2em}.tl li{grid-template-columns:minmax(0,1fr);gap:2px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat{padding:10px 8px}.card{padding:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header><div class="bar">
   <div class="brand">ติวเตอร์ของ <span id="hdrName">…</span></div>
   <nav aria-label="เมนู">
-    <a href="#home">หน้าแรก</a><a href="#learn">บทเรียน</a><a href="#quiz">ฝึกทำข้อสอบ</a><a href="#tutor">ถามครู AI</a><a href="#path">เส้นทางสู่ทัศนมาตรฯ</a>
+    <a href="#home">หน้าแรก</a><a href="#learn">บทเรียน</a><a href="#quiz">ฝึกทำข้อสอบ</a><a href="#tutor">ถามครู AI</a><a href="#path">เส้นทางสู่ทัศนมาตรฯ</a><a href="#parent" id="navParent" hidden>ผู้ปกครอง</a>
   </nav>
 </div></header>
 
@@ -112,8 +121,20 @@ a{color:var(--blue)}
         <div class="row"><button class="pri" id="tStart">เริ่ม</button><button id="tReset" class="ghost">รีเซ็ต</button></div></div>
         <p class="small muted" id="tMode" style="margin:0">ช่วงอ่าน: อ่าน 25 นาที แล้วพัก 5 นาที</p>
       </div>
+      <div class="card" style="margin-top:16px">
+        <div class="row" style="justify-content:space-between"><h3 style="margin:0">ส่งรายงานให้ผู้ปกครอง</h3><button id="copyRep">คัดลอกรายงาน</button></div>
+        <p class="small muted" id="repMsg" style="margin:6px 0 0">กดคัดลอก แล้ววางส่งทาง LINE ได้เลย</p>
+        <p class="note" style="margin-bottom:0">ผู้ปกครองดูสรุปผลการเรียนได้ ได้แก่ เวลาอ่าน คะแนน และวิชาที่ทำ ส่วนข้อความที่ถามครู AI ไม่ถูกส่งไปให้</p>
+      </div>
     </div>
   </div>
+</section>
+
+<section id="v-parent" class="band" hidden>
+  <h1>ติดตามผลการเรียน</h1>
+  <p class="muted">หน้านี้เห็นเฉพาะคุณ ข้อมูลจะอัปเดตเองทุกครั้งที่ลูกเรียน (ต้องแชร์ให้ลูกเป็น Contributor) ถ้าไม่มีข้อมูล ให้ลูกกดปุ่ม "ส่งรายงานให้ผู้ปกครอง" ที่หน้าแรกแล้วส่งมาทาง LINE แทน</p>
+  <p class="small muted" id="parMsg">กำลังโหลด…</p>
+  <div id="parList"></div>
 </section>
 
 <section id="v-learn" class="band" hidden>
@@ -324,7 +345,7 @@ B:[["ตอนนี้ (ม.5)","ปิดเนื้อหา ม.4–5 ใ�
 const LOCK=document.documentElement.dataset.track||"";
 const KEY="tutor-v1"+(LOCK?"-"+LOCK:"");
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-const mk=(name,track)=>({id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,track,xp:0,streak:0,last:"",ans:{},wrong:[],min:{},exam:"",examName:""});
+const mk=(name,track)=>({id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,track,xp:0,streak:0,last:"",ans:{},wrong:[],min:{},exam:"",examName:"",log:[],ai:{}});
 let S=null;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
 if(!S||!Array.isArray(S.ps)||!S.ps.length)S={ps:LOCK?[mk(LOCK==="A"?"น้อง ม.3":"น้อง ม.5",LOCK)]:[mk("น้องคนโต","B"),mk("น้องคนเล็ก","A")],act:0,at:0,fresh:true};
@@ -332,19 +353,20 @@ const P=()=>S.ps[S.act]||S.ps[0];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
 
-let db=null,uid=null,saveT=null,saving=false,dirty=false;
+let db=null,uid=null,canRep=true,isOwner=false,saveT=null,saving=false,dirty=false;
 function save(){S.at=Date.now();delete S.fresh;try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}
   if(db&&uid){dirty=true;clearTimeout(saveT);saveT=setTimeout(flush,1500)}}
 async function flush(){if(saving||!dirty)return;saving=true;dirty=false;
   try{await db.collection("data/users/"+uid).doc("progress").set({json:JSON.stringify(S),at:S.at})}catch(e){}
+  if(canRep){try{await db.collection("reports").doc(uid).set({json:JSON.stringify(report()),at:S.at})}catch(e){canRep=false}}
   saving=false;if(dirty)flush()}
 
 /* ---------- ROUTING ---------- */
-const VIEWS=["home","learn","quiz","tutor","path"];
-function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"home";
+const VIEWS=["home","learn","quiz","tutor","path","parent"];
+function route(){let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"home";if(v==="parent"&&!isOwner)v="home";
   VIEWS.forEach(n=>{$("v-"+n).hidden=n!==v});
   document.querySelectorAll("nav a").forEach(a=>a.toggleAttribute("aria-current",a.getAttribute("href")==="#"+v));
-  if(v==="learn")renderLearn();if(v==="quiz"&&$("quizRun").hidden&&$("quizDone").hidden)renderQuizMenu();if(v==="path")renderPath();if(v==="home")renderHome();scrollTo(0,0)}
+  if(v==="learn")renderLearn();if(v==="quiz"&&$("quizRun").hidden&&$("quizDone").hidden)renderQuizMenu();if(v==="path")renderPath();if(v==="parent")renderParent();if(v==="home")renderHome();scrollTo(0,0)}
 addEventListener("hashchange",route);
 
 /* ---------- HOME ---------- */
@@ -429,7 +451,8 @@ $("qOpts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b||
   touch();save();$("qNext").hidden=false;$("qNext").textContent=qi===qs.length-1?"ดูผลคะแนน":"ข้อต่อไป";$("qAsk").hidden=!sample;$("qNext").focus()});
 $("qNext").onclick=()=>{qi++;if(qi<qs.length)showQ();else finish()};
 $("qQuit").onclick=renderQuizMenu;$("dMenu").onclick=renderQuizMenu;$("dAgain").onclick=()=>qKind==="ai"?renderQuizMenu():startQuiz(qKind);
-function finish(){$("quizRun").hidden=true;$("quizDone").hidden=false;const pct=qScore/qs.length;
+function finish(){$("quizRun").hidden=true;$("quizDone").hidden=false;const pct=qScore/qs.length;const p=P();
+  p.log=(p.log||[]).concat({d:today(),s:qs[0].s,k:qKind==="wrong"||qKind==="ai"?qKind:"",sc:qScore,n:qs.length}).slice(-60);save();
   $("dTitle").textContent=`ได้ ${qScore} จาก ${qs.length} ข้อ`;
   $("dText").textContent=pct>=.8?"เยี่ยมมาก! วิชานี้เริ่มเห็นชัดแล้ว ลองไปเก็บวิชาที่ยังอ่อนต่อ":pct>=.5?"ดีแล้ว อ่านเฉลยข้อที่ผิดอีกรอบ แล้วกลับมาทวนวันพรุ่งนี้":"ไม่เป็นไร ทุกคนเริ่มจากตรงนี้ ลองอ่านบทเรียนสรุปก่อน แล้วค่อยกลับมาทำใหม่";
   $("dAgain").disabled=qKind==="wrong"&&!P().wrong.length}
@@ -456,7 +479,7 @@ async function ask(text){if(!sample||busy)return;busy=true;$("askBtn").disabled=
   msgs[0]={role:"user",content:sys()+"\n\nคำถาม: "+msgs[0].content};
   ctl=new AbortController();
   try{const r=await sample(msgs,{cache:false,signal:ctl.signal,onText:({text})=>{bub.textContent=text;$("chat").scrollTop=$("chat").scrollHeight}});
-    chatLog.push({role:"assistant",content:r.text});P().xp+=3;touch();save()}
+    chatLog.push({role:"assistant",content:r.text});P().xp+=3;{const p=P(),t=today();p.ai=p.ai||{};p.ai[t]=(p.ai[t]||0)+1}touch();save()}
   catch(e){chatLog.pop();if(e&&e.code==="not_granted"){bub.textContent="ยังไม่ได้อนุญาตให้ใช้ครู AI";}else if(e&&e.code==="rate_limited")bub.textContent="ถามถี่เกินไป รอสักครู่แล้วลองใหม่นะ";else if(e&&e.name!=="AbortError")bub.textContent="ตอนนี้ครู AI ตอบไม่ได้ ลองใหม่อีกครั้ง"}
   busy=false;$("askBtn").disabled=false;renderChat()}
 async function genQuiz(s){const sn=subs().find(x=>x[0]===s)[1];$("genMsg").textContent="ครู AI กำลังออกข้อสอบ…";
@@ -466,6 +489,45 @@ async function genQuiz(s){const sn=subs().find(x=>x[0]===s)[1];$("genMsg").textC
       .map((x,i)=>({id:"g"+i,gen:true,t:P().track,s,q:String(x.q),c:x.c.map(String),a:x.a,e:String(x.e||"")}));
     if(!arr.length)throw 0;$("genMsg").textContent="";return arr}
   catch(e){$("genMsg").textContent=e&&e.code==="rate_limited"?"ขอถี่เกินไป รอสักครู่":"ออกข้อสอบไม่สำเร็จ ลองใหม่อีกครั้ง";return null}}
+
+/* ---------- REPORT ---------- */
+const dayKey=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const sname=(t,k)=>(SUBJ[t]||[]).concat([["",""]]).find(x=>x[0]===k)?.[1]||k;
+function masteryOf(p,k){const qs=Q.filter(q=>q.t===p.track&&q.s===k);return qs.length?qs.filter(q=>p.ans[q.id]&&p.ans[q.id].ok).length/qs.length:0}
+function report(){return {at:Date.now(),ps:S.ps.map(p=>({name:p.name,track:p.track,last:p.last,streak:(p.last===today()||p.last===yesterday())?p.streak:0,xp:p.xp,
+  min:[0,1,2,3,4,5,6].map(n=>p.min[dayKey(n)]||0),ai:[0,1,2,3,4,5,6].reduce((a,n)=>a+((p.ai||{})[dayKey(n)]||0),0),
+  m:SUBJ[p.track].map(([k])=>[k,Math.round(masteryOf(p,k)*100)]),wrong:p.wrong.length,log:(p.log||[]).slice(-12),exam:p.exam,examName:p.examName}))}}
+function ago(d){if(!d)return"ยังไม่เคยเรียน";if(d===today())return"วันนี้";if(d===yesterday())return"เมื่อวาน";const [y,m,dd]=d.split("-").map(Number);const n=Math.round((new Date(new Date().setHours(0,0,0,0))-new Date(y,m-1,dd))/864e5);return n+" วันก่อน"}
+function textReport(){const p=P();const r=report().ps[S.act];const tot=r.min.reduce((a,b)=>a+b,0);
+  const lines=[`รายงานการเรียนของ ${p.name} (${TRACK[p.track]})`,`วันที่ ${today()}`,`เรียนล่าสุด: ${ago(p.last)} · ทำติดต่อกัน ${r.streak} วัน · ${p.xp} XP`,
+   `เวลาอ่าน 7 วันล่าสุด: ${tot} นาที (วันนี้ ${r.min[0]} นาที)`,`ถามครู AI 7 วันล่าสุด: ${r.ai} ครั้ง`,"","ความเข้าใจแต่ละวิชา:"]
+   .concat(r.m.map(([k,v])=>`- ${sname(p.track,k)}: ${v}%`)).concat([`ข้อที่ยังผิดค้างอยู่: ${r.wrong} ข้อ`,"","ทำข้อสอบล่าสุด:"])
+   .concat(r.log.length?r.log.slice(-5).reverse().map(l=>`- ${l.d} ${l.k==="wrong"?"ทวนข้อผิด":sname(p.track,l.s)}${l.k==="ai"?" (ข้อสอบ AI)":""}: ${l.sc}/${l.n}`):["- ยังไม่มี"]);
+  return lines.join("\n")}
+$("copyRep").onclick=async()=>{const t=textReport();try{await navigator.clipboard.writeText(t);$("repMsg").textContent="คัดลอกแล้ว วางส่งใน LINE ได้เลย"}
+  catch{$("repMsg").textContent="คัดลอกอัตโนมัติไม่ได้ ให้กดค้างที่ข้อความด้านล่างเพื่อคัดลอก";const pre=document.createElement("pre");pre.style.whiteSpace="pre-wrap";pre.textContent=t;$("repMsg").after(pre)}};
+
+/* ---------- PARENT ---------- */
+let reps=null,parSub=null,parTimer=null;
+function startParent(){if(parSub||!db)return;parTimer=setTimeout(()=>{$("parMsg").textContent=reps?"ข้อมูลอาจยังไม่อัปเดต":"ยังเชื่อมต่อข้อมูลไม่ได้ ลองเปิดหน้านี้ใหม่ภายหลัง"},10000);
+  parSub=db.collection("reports").onSnapshot(sn=>{reps=sn.docs.map(d=>{try{return {id:d.id,mine:d.id===uid,...JSON.parse(d.data().json)}}catch{return null}}).filter(Boolean);
+    if(!sn.metadata.fromCache){clearTimeout(parTimer)}if(!$("v-parent").hidden)renderParent()},e=>{clearTimeout(parTimer);$("parMsg").textContent="โหลดข้อมูลไม่ได้"})}
+function renderParent(){startParent();if(!reps){return}
+  const all=[];reps.forEach(r=>(r.ps||[]).forEach(p=>{if(!(r.mine&&!p.last&&!p.xp))all.push({...p,mine:r.mine,at:r.at})}));
+  all.sort((a,b)=>(b.last||"").localeCompare(a.last||""));
+  $("parMsg").textContent=all.length?`อัปเดตล่าสุด ${new Date(Math.max(...all.map(a=>a.at||0))).toLocaleString("th-TH",{dateStyle:"medium",timeStyle:"short"})}`:"ยังไม่มีข้อมูล ลูกต้องเปิดแอปและเรียนอย่างน้อย 1 ครั้ง (และได้สิทธิ์ Contributor)";
+  const days=["วันนี้","เมื่อวาน"].concat([2,3,4,5,6].map(n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toLocaleDateString("th-TH",{weekday:"short",day:"numeric"})}));
+  $("parList").innerHTML=all.map(p=>{const tr=p.track==="A"||p.track==="B"?p.track:"A";const ok=p.last===today()||p.last===yesterday();const tot=(p.min||[]).reduce((a,b)=>a+(+b||0),0);const mx=Math.max(25,...(p.min||[]).map(Number));
+    const m=(p.m||[]).slice().sort((a,b)=>a[1]-b[1]);const weak=m[0];
+    const tips=[];if(!ok)tips.push(p.last?`ไม่ได้เข้าเรียนมา ${ago(p.last)} ลองชวนคุยและให้กำลังใจ`:"ยังไม่เคยเปิดเรียน");
+    if(weak&&weak[1]<50)tips.push(`วิชาที่ควรช่วยดู: ${sname(tr,weak[0])} (${+weak[1]}%)`);if(+p.wrong>5)tips.push(`มีข้อผิดค้างทวน ${+p.wrong} ข้อ`);if(ok&&tot>=60)tips.push("สัปดาห์นี้ขยันดีมาก ชมได้เลย");
+    return `<div class="card" style="margin-bottom:18px"><div class="pc-head"><h2 style="margin:0">${esc(p.name)}${p.mine?' <span class="small muted">(บัญชีของคุณ)</span>':""}</h2>
+    <span class="badge ${ok?"good":"bad"}">เรียนล่าสุด: ${esc(ago(p.last))}</span></div>
+    <p class="muted small" style="margin:4px 0 0">${esc(TRACK[tr])} · ทำติดต่อกัน ${+p.streak||0} วัน · ${+p.xp||0} XP · ถามครู AI ${+p.ai||0} ครั้งใน 7 วัน${p.exam?` · ${esc(p.examName||"วันสอบ")} ${esc(p.exam)}`:""}</p>
+    ${tips.length?`<div class="explain" style="margin-top:10px">${tips.map(esc).join("\n")}</div>`:""}
+    <div class="pgrid"><div><h3>เวลาอ่าน 7 วัน (รวม ${tot} นาที)</h3>${(p.min||[]).map((v,i)=>`<div class="hb"><span>${esc(days[i])}</span><span class="tr"><i style="width:${Math.min(100,(+v||0)/mx*100)}%"></i></span><span class="v">${+v||0} น.</span></div>`).join("")}</div>
+    <div><h3>ความเข้าใจแต่ละวิชา</h3>${(p.m||[]).map(([k,v])=>`<div class="hb"><span>${esc(sname(tr,k))}</span><span class="tr"><i style="width:${Math.min(100,+v||0)}%"></i></span><span class="v">${+v||0}%</span></div>`).join("")}</div></div>
+    <h3 style="margin-top:16px">ทำข้อสอบล่าสุด</h3>${(p.log||[]).length?`<table class="stack"><thead><tr><th>วันที่</th><th>ชุด</th><th class="num">คะแนน</th></tr></thead><tbody>${p.log.slice().reverse().map(l=>`<tr><td>${esc(l.d)}</td><td>${esc(l.k==="wrong"?"ทวนข้อผิด":sname(tr,l.s)+(l.k==="ai"?" (ข้อสอบ AI)":""))}</td><td class="num">${+l.sc||0}/${+l.n||0}</td></tr>`).join("")}</tbody></table>`:'<p class="muted">ยังไม่มี</p>'}</div>`}).join("")}
 
 /* ---------- PATH ---------- */
 function renderPath(){const p=P();$("pathTitle").textContent="แผนของ "+p.name+" ("+(p.track==="A"?"ม.3 → ม.4":"ม.5 → ม.6")+")";
@@ -480,7 +542,8 @@ renderChat();route();
   $("aiOff").hidden=!!sample;$("aiOn").hidden=!sample;if(!$("v-quiz").hidden&&!$("quizPick").hidden)renderQuizMenu()})();
 $("aiOff").hidden=true;
 (async()=>{try{const u=await claude.use("user");const d=await claude.use("db");if(!u||!d)return;const id=await u.id();if(!id)return;
-  db=d;uid=id;const snap=await db.collection("data/users/"+uid).doc("progress").get();
+  db=d;uid=id;try{isOwner=!!(await u.isOwner())}catch{}if(isOwner){$("navParent").hidden=false;if(location.hash==="#parent")route()}
+  const snap=await db.collection("data/users/"+uid).doc("progress").get();
   if(snap.exists){const body=snap.data();const r=JSON.parse(body.json);if(r&&Array.isArray(r.ps)&&r.ps.length&&(S.fresh||(r.at||0)>(S.at||0))){S=r;try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}route()}}
   else if(!S.fresh)save()}catch(e){}})();
 }
