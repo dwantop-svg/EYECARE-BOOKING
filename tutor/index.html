@@ -74,6 +74,13 @@ dialog{border:0;border-radius:18px;padding:22px;background:var(--card);color:var
 dialog::backdrop{background:rgba(5,10,25,.55)}
 label{display:block;margin:10px 0 4px;font-weight:500}
 [hidden]{display:none!important}
+.week{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}.day.today{border:2px solid var(--blue);box-shadow:0 12px 30px -22px var(--blue)}
+.day h3{display:flex;justify-content:space-between;gap:6px}.slot{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.slot b{font-family:Prompt,sans-serif;font-weight:500;color:var(--blue);white-space:nowrap}.slot .m{color:var(--mute);font-size:13px;white-space:nowrap}
+.tick{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.tick button{width:44px;height:44px;padding:0;border-radius:50%;font-size:20px;line-height:1}.tick button[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.tick .tm{font-family:Prompt,sans-serif;color:var(--blue)}.tick.done .tx{text-decoration:line-through;color:var(--mute)}
 .pc-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline}
 .badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:14px;background:var(--tint)}
 .badge.bad{background:color-mix(in srgb,var(--red) 16%,var(--card));color:var(--red)}.badge.good{background:color-mix(in srgb,var(--ok) 16%,var(--card));color:var(--ok)}
@@ -92,7 +99,7 @@ a{color:var(--blue)}
 <header><div class="bar">
   <div class="brand">ติวเตอร์ของ <span id="hdrName">…</span></div>
   <nav aria-label="เมนู">
-    <a href="#home">หน้าแรก</a><a href="#learn">บทเรียน</a><a href="#quiz">ฝึกทำข้อสอบ</a><a href="#tutor">ถามครู AI</a><a href="#path">เส้นทางสู่ทัศนมาตรฯ</a><a href="#parent" id="navParent" hidden>ผู้ปกครอง</a>
+    <a href="#home">หน้าแรก</a><a href="#plan">ตารางเรียน</a><a href="#learn">บทเรียน</a><a href="#quiz">ฝึกทำข้อสอบ</a><a href="#tutor">ถามครู AI</a><a href="#path">เส้นทางสู่ทัศนมาตรฯ</a><a href="#parent" id="navParent" hidden>ผู้ปกครอง</a>
   </nav>
 </div></header>
 
@@ -114,7 +121,7 @@ a{color:var(--blue)}
         <div class="stat"><span class="small muted">คะแนนสะสม</span><b id="stXp">0</b><span class="small muted">XP</span></div>
         <div class="stat"><span class="small muted">ถึงวันสอบ</span><b id="stDays">–</b><span class="small muted" id="stDaysL">ตั้งวันสอบ</span></div>
       </div>
-      <div class="card"><h2>แผนวันนี้</h2><ol class="plan" id="plan"></ol></div>
+      <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">ตารางวันนี้</h2><span class="small muted" id="todayCount"></span></div><div id="todayList"></div><p class="small" id="tipLine" style="margin:12px 0 0"></p></div>
       <div class="card tint" style="margin-top:16px">
         <div class="row" style="justify-content:space-between"><h3 style="margin:0">จับเวลาอ่าน 25 นาที</h3><span class="small muted">วันนี้อ่านแล้ว <b id="minToday">0</b> นาที</span></div>
         <div class="row" style="justify-content:space-between;margin-top:6px"><div class="timer" id="timer" aria-live="polite">25:00</div>
@@ -135,6 +142,21 @@ a{color:var(--blue)}
   <p class="muted">หน้านี้เห็นเฉพาะคุณ ข้อมูลจะอัปเดตเองทุกครั้งที่ลูกเรียน (ต้องแชร์ให้ลูกเป็น Contributor) ถ้าไม่มีข้อมูล ให้ลูกกดปุ่ม "ส่งรายงานให้ผู้ปกครอง" ที่หน้าแรกแล้วส่งมาทาง LINE แทน</p>
   <p class="small muted" id="parMsg">กำลังโหลด…</p>
   <div id="parList"></div>
+</section>
+
+<section id="v-plan" class="band" hidden>
+  <div class="row" style="justify-content:space-between"><h1 style="margin:0">ตารางเรียนของ <span id="planName"></span></h1><button id="copyPlan">คัดลอกตารางส่ง LINE</button></div>
+  <p class="muted" id="planIntro"></p>
+  <p class="small muted" id="copyPlanMsg"></p>
+  <h2 style="margin-top:18px">ตารางรายสัปดาห์</h2>
+  <div class="week" id="week"></div>
+  <h2 style="margin-top:28px">แผนรายเดือน</h2>
+  <div class="card"><ul class="tl" id="phases"></ul><p class="note">ช่วงสอบเป็นค่าประมาณ วันจริงดูที่ประกาศของโรงเรียนและ mytcas.com แล้วตั้งวันสอบได้ที่หน้า "เส้นทางสู่ทัศนมาตรฯ"</p></div>
+  <div class="card tint" style="margin-top:16px"><h3>กติกาที่ทำให้ตารางได้ผล</h3><ul>
+   <li>ทำตามตารางให้ได้อย่างน้อย 5 วันต่อสัปดาห์ ทำไม่ครบไม่เป็นไร แต่อย่าหยุดติดกันเกิน 2 วัน</li>
+   <li>ทุก 25 นาทีพัก 5 นาที มองไกล ๆ 20 วินาที เพื่อพักสายตา</li>
+   <li>วันที่มีการบ้านหรือสอบที่โรงเรียน ให้ทำการบ้านก่อน แล้วทำตารางแค่ช่วงแรก</li>
+   <li>นอนให้ได้ 8 ชั่วโมง ห้ามอ่านหนังสือหลัง 22:30</li></ul></div>
 </section>
 
 <section id="v-learn" class="band" hidden>
@@ -341,11 +363,31 @@ const PATH={
 A:[["ตอนนี้","เลือกแผนการเรียนวิทย์-คณิตตอน ม.4 เพราะสายสุขภาพทุกสาขารวมถึงทัศนมาตรศาสตร์ต้องใช้"],["ก่อนสอบเข้า ม.4","ทบทวนคณิต วิทย์ และอังกฤษของ ม.1–3 ทำข้อสอบเก่าของโรงเรียนเป้าหมาย"],["ม.4","เก็บเกรดวิทย์-คณิตให้ดี เกรดเฉลี่ยใช้ในรอบ Portfolio และ Quota"],["ม.4–5","สะสมผลงาน เช่น ค่ายวิทยาศาสตร์ โครงงานเรื่องแสงหรือการมองเห็น และกิจกรรมจิตอาสาด้านสุขภาพ"],["ม.6","สอบ TGAT/TPAT และ A-Level แล้วยื่น TCAS"]],
 B:[["ตอนนี้ (ม.5)","ปิดเนื้อหา ม.4–5 ให้แน่น โดยเฉพาะฟิสิกส์เรื่องแสงและคณิตพื้นฐาน เริ่มทำ Portfolio"],["ปิดเทอม ม.5","ทบทวนเนื้อหาทั้งหมด ทำข้อสอบเก่า TGAT และ A-Level ฟิสิกส์ เคมี ชีวะ คณิต อังกฤษ"],["ต้น ม.6","รอบ 1 Portfolio ยื่นผลงานและเกรด ตรวจเกณฑ์ของแต่ละคณะให้ละเอียด"],["ราวปลายปี","สอบ TGAT/TPAT (ช่วงประมาณ ธ.ค.)"],["ราวต้นปีถัดไป","สอบ A-Level (ช่วงประมาณ มี.ค.) แล้วยื่นรอบ 2 Quota และรอบ 3 Admission"]]};
 
+const SCHED={
+A:{1:[["19:00",50,"math","คณิต: อ่านบทเรียน แล้วทำข้อสอบ 1 ชุด"],["20:00",20,"eng","อังกฤษ: ท่องคำศัพท์ 15 คำ"]],
+ 2:[["19:00",50,"sci","วิทย์: อ่านบทเรียน แล้วทำข้อสอบ 1 ชุด"],["20:00",20,"wrong","ทวนข้อที่เคยผิด"]],
+ 3:[["19:00",50,"math","คณิต: ฝึกโจทย์เพิ่ม หรือทำข้อสอบจากครู AI"],["20:00",30,"eng","อังกฤษ: grammar แล้วทำข้อสอบ"]],
+ 4:[["19:00",50,"sci","วิทย์: ทำข้อสอบ แล้วถามครู AI ข้อที่ยังไม่เข้าใจ"],["20:00",20,"eng","อังกฤษ: ทบทวนคำศัพท์ของสัปดาห์"]],
+ 5:[["19:00",30,"wrong","ทวนข้อผิดของสัปดาห์ แล้วพักผ่อน"]],
+ 6:[["09:00",90,"mock","ข้อสอบเก่าเข้า ม.4 จับเวลา 1 ชุด (สลับวิชาทุกสัปดาห์)"],["14:00",60,"review","ตรวจคำตอบ จดข้อที่ผิด แล้วถามครู AI"]],
+ 0:[["10:00",45,"review","สรุปสัปดาห์ วางแผนสัปดาห์หน้า แล้วส่งรายงานให้ผู้ปกครอง"]]},
+B:{1:[["19:00",60,"math","คณิต: อ่านบทเรียน แล้วทำข้อสอบ 1 ชุด"],["20:15",30,"eng","อังกฤษ: อ่านบทความ 1 เรื่อง แล้วจดศัพท์"]],
+ 2:[["19:00",60,"phy","ฟิสิกส์: แสงและเลนส์ หรือบทที่เรียนในห้อง ฝึกโจทย์"],["20:15",20,"wrong","ทวนข้อที่เคยผิด"]],
+ 3:[["19:00",60,"bio","ชีวะ: ตาและระบบประสาท หรือบทที่เรียนในห้อง"],["20:15",30,"eng","อังกฤษ: grammar แล้วทำข้อสอบ"]],
+ 4:[["19:00",60,"chem","เคมี: โจทย์คำนวณ mol และกรด-เบส"],["20:15",20,"ai","ข้อสอบจากครู AI 5 ข้อ วิชาที่อ่อนที่สุด"]],
+ 5:[["19:00",45,"tgat","TGAT: ฝึกการคิดอย่างมีเหตุผล 1 ชุด (ถ้าเหนื่อยให้พัก)"]],
+ 6:[["09:00",120,"mock","ข้อสอบเก่า A-Level จับเวลา 1 วิชา (หมุนเวียนทุกสัปดาห์)"],["14:00",60,"review","ตรวจคำตอบ จดสูตรและข้อผิด แล้วถามครู AI"]],
+ 0:[["10:00",60,"review","ทวนทั้งสัปดาห์ แล้วส่งรายงานให้ผู้ปกครอง"],["11:15",30,"port","Portfolio: บันทึกกิจกรรมและผลงานของสัปดาห์"]]}};
+const PHASE={
+A:[["ธ.ค. 2569","ทบทวนพื้นฐาน ม.1–3 ทุกวิชา ให้แผนภูมิวัดสายตาในแอปถึง 70% ทุกบรรทัด"],["ม.ค. 2570","ทำข้อสอบเก่าของโรงเรียนเป้าหมาย สัปดาห์ละ 1 ชุด แล้วจดเรื่องที่ผิดบ่อย"],["ก.พ. 2570","ซ้อมสอบจับเวลาเต็มชุด เก็บจุดอ่อน และเตรียมสอบปลายภาคที่โรงเรียน"],["มี.ค. 2570","สอบเข้า ม.4 (ดูวันจริงจากประกาศของโรงเรียน) ช่วงก่อนสอบให้นอนพอ อ่านเบา ๆ"],["เม.ย.–พ.ค. 2570","ปิดเทอม: ปูพื้น ม.4 ล่วงหน้า ได้แก่ เซต ตรรกศาสตร์ จำนวนจริง และฟิสิกส์เรื่องการเคลื่อนที่ ใช้ตารางเดิมแต่ลดเหลือวันละ 1 ชั่วโมง"]],
+B:[["ธ.ค. 2569–ก.พ. 2570","ตั้งใจเรียนในห้องและเก็บเกรด ม.5 เทอม 2 ให้ดี เริ่มเก็บผลงานลง Portfolio"],["มี.ค.–พ.ค. 2570","ปิดเทอม: ทบทวนเนื้อหา ม.4–5 ทั้งหมด หาค่ายหรือกิจกรรมด้านสุขภาพตา และลองสังเกตงานจริงในร้านแว่น"],["มิ.ย.–ก.ย. 2570","เรียน ม.6 ให้ทัน ทำข้อสอบเก่ารายบท เตรียม Portfolio ให้เสร็จก่อนรอบ 1 เปิด"],["ต.ค.–ธ.ค. 2570","ซ้อม TGAT/TPAT และสอบจริง (ช่วงประมาณ ธ.ค.) ยื่นรอบ Portfolio ตามประกาศ"],["ม.ค.–มี.ค. 2571","ซ้อม A-Level จับเวลาเต็มชุดสัปดาห์ละ 2 ครั้ง และสอบจริง (ช่วงประมาณ มี.ค.) แล้วยื่นรอบ Quota และ Admission"]]};
+const DAYN=["อาทิตย์","จันทร์","อังคาร","พุธ","พฤหัสบดี","ศุกร์","เสาร์"];
+
 /* ---------- STATE ---------- */
 const LOCK=document.documentElement.dataset.track||"";
 const KEY="tutor-v1"+(LOCK?"-"+LOCK:"");
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-const mk=(name,track)=>({id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,track,xp:0,streak:0,last:"",ans:{},wrong:[],min:{},exam:"",examName:"",log:[],ai:{}});
+const mk=(name,track)=>({id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,track,xp:0,streak:0,last:"",ans:{},wrong:[],min:{},exam:"",examName:"",log:[],ai:{},done:{}});
 let S=null;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
 if(!S||!Array.isArray(S.ps)||!S.ps.length)S={ps:LOCK?[mk(LOCK==="A"?"น้อง ม.3":"น้อง ม.5",LOCK)]:[mk("น้องคนโต","B"),mk("น้องคนเล็ก","A")],act:0,at:0,fresh:true};
@@ -362,11 +404,11 @@ async function flush(){if(saving||!dirty)return;saving=true;dirty=false;
   saving=false;if(dirty)flush()}
 
 /* ---------- ROUTING ---------- */
-const VIEWS=["home","learn","quiz","tutor","path","parent"];
+const VIEWS=["home","plan","learn","quiz","tutor","path","parent"];
 function route(){let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"home";if(v==="parent"&&!isOwner)v="home";
   VIEWS.forEach(n=>{$("v-"+n).hidden=n!==v});
   document.querySelectorAll("nav a").forEach(a=>a.toggleAttribute("aria-current",a.getAttribute("href")==="#"+v));
-  if(v==="learn")renderLearn();if(v==="quiz"&&$("quizRun").hidden&&$("quizDone").hidden)renderQuizMenu();if(v==="path")renderPath();if(v==="parent")renderParent();if(v==="home")renderHome();scrollTo(0,0)}
+  if(v==="learn")renderLearn();if(v==="plan")renderPlan();if(v==="quiz"&&$("quizRun").hidden&&$("quizDone").hidden)renderQuizMenu();if(v==="path")renderPath();if(v==="parent")renderParent();if(v==="home")renderHome();scrollTo(0,0)}
 addEventListener("hashchange",route);
 
 /* ---------- HOME ---------- */
@@ -384,20 +426,30 @@ function renderHome(){const p=P();$("hdrName").textContent=p.name;$("hello").tex
   const live=p.last===today()||p.last===yesterday();$("stStreak").textContent=live?p.streak:0;$("stXp").textContent=p.xp;
   const dl=daysLeft();$("stDays").textContent=dl===null?"–":Math.max(0,dl);$("stDaysL").textContent=dl===null?"ตั้งวันสอบ":"วัน · "+(p.examName||"วันสอบ");
   $("minToday").textContent=p.min[today()]||0;
-  const ss=subs().map(([k,n])=>[k,n,mastery(k)]).sort((a,b)=>a[2]-b[2]);const weak=ss[0],nx=ss[1];
-  const wr=p.wrong.length;const items=[
-   [`อ่านบทเรียน “${weak[1]}”`,`วิชานี้ยังเห็นไม่ชัดที่สุดในแผนภูมิ (${Math.round(weak[2]*100)}%)`,"#learn",weak[0]],
-   [`ทำข้อสอบ ${weak[1]} 10 ข้อ`,"อ่านเฉลยทุกข้อ แม้จะตอบถูกก็ตาม","#quiz",weak[0]],
-   wr?[`ทวนข้อที่เคยผิด ${wr} ข้อ`,"ทำซ้ำจนกว่าจะถูก ข้อที่ถูกแล้วจะออกจากรายการเอง","#quiz","wrong"]:[`ทำข้อสอบ ${nx[1]}`,"สลับวิชาบ้าง ช่วยให้จำได้ทน","#quiz",nx[0]],
-   ["อ่านต่อเนื่อง 25 นาที 1 รอบ","ใช้ตัวจับเวลาด้านล่าง","",""],
-   ["ถามครู AI 1 เรื่องที่ยังสงสัย","ถามได้เต็มที่ ไม่มีคำถามไหนที่ไม่ควรถาม","#tutor",""]];
-  $("plan").innerHTML=items.map((it,i)=>`<li><span class="n">${i+1}</span><div><b>${it[2]?`<a href="${it[2]}" data-go="${it[3]}">${esc(it[0])}</a>`:esc(it[0])}</b><div class="small muted">${esc(it[1])}</div></div></li>`).join("")}
+  renderToday()}
+function slotLink(k){if(subs().some(x=>x[0]===k))return ["#quiz",k];if(k==="wrong")return ["#quiz","wrong"];if(k==="ai")return ["#quiz",""];if(k==="review")return ["#tutor",""];return ["",""]}
+function renderToday(){const p=P();const sl=(SCHED[p.track]||{})[new Date().getDay()]||[];const dn=(p.done||{})[today()]||[];
+  $("todayCount").textContent=sl.length?`ทำแล้ว ${dn.length}/${sl.length}`:"";
+  $("todayList").innerHTML=sl.length?sl.map((x,i)=>{const on=dn.includes(i);const [h,g]=slotLink(x[2]);
+    return `<div class="tick${on?" done":""}"><button aria-pressed="${on}" data-i="${i}" aria-label="ทำแล้ว">${on?"✓":""}</button><div><span class="tm">${x[0]} · ${x[1]} นาที</span><div class="tx">${h?`<a href="${h}" data-go="${g}">${esc(x[3])}</a>`:esc(x[3])}</div></div></div>`}).join(""):'<p class="muted">วันนี้เป็นวันพัก</p>';
+  const ss=subs().map(([k,n])=>[k,n,mastery(k)]).sort((a,b)=>a[2]-b[2]);
+  $("tipLine").innerHTML=`แนะนำเพิ่ม: วิชาที่ยังเห็นไม่ชัดที่สุดคือ <a href="#quiz" data-go="${ss[0][0]}">${esc(ss[0][1])} (${Math.round(ss[0][2]*100)}%)</a>${p.wrong.length?` · มีข้อผิดค้าง <a href="#quiz" data-go="wrong">${p.wrong.length} ข้อ</a>`:""}`}
+$("todayList").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(b){const p=P(),t=today();p.done=p.done||{};const d=p.done[t]||[];const i=+b.dataset.i;
+  p.done[t]=d.includes(i)?d.filter(x=>x!==i):d.concat(i);touch();if(!d.includes(i))p.xp+=5;save();renderHome();return}goLink(e)});
+$("tipLine").addEventListener("click",goLink);
+function goLink(e){const a=e.target.closest("a[data-go]");if(!a)return;const h=a.getAttribute("href"),g=a.dataset.go;
+  if(h==="#quiz"&&g){e.preventDefault();location.hash="quiz";startQuiz(g)}}
+function planText(p){const sc=SCHED[p.track];return [`ตารางเรียนของ ${p.name} (${TRACK[p.track]})`,""].concat([1,2,3,4,5,6,0].map(d=>`${DAYN[d]}\n`+((sc[d]||[]).map(x=>`  ${x[0]} (${x[1]} นาที) ${x[3]}`).join("\n")||"  พัก")))
+  .concat(["","แผนรายเดือน"]).concat(PHASE[p.track].map(x=>`- ${x[0]}: ${x[1]}`)).concat(["","ติ๊กทำแล้วในแอปทุกครั้งที่ทำเสร็จนะ สู้ ๆ"]).join("\n")}
+function renderPlan(){const p=P();const sc=SCHED[p.track];const td=new Date().getDay();$("planName").textContent=p.name;
+  const tot=Object.values(sc).flat().reduce((a,x)=>a+x[1],0);
+  $("planIntro").textContent=`${TRACK[p.track]} · รวมสัปดาห์ละประมาณ ${Math.round(tot/60*10)/10} ชั่วโมง วันธรรมดาเรียนหลังทำการบ้านเสร็จ วันเสาร์ซ้อมข้อสอบเก่า วันอาทิตย์ทบทวน ช่วงไหนทำเสร็จให้ไปติ๊กที่หน้าแรก`;
+  $("week").innerHTML=[1,2,3,4,5,6,0].map(d=>`<div class="day${d===td?" today":""}"><h3><span>${DAYN[d]}</span>${d===td?'<span class="badge good">วันนี้</span>':""}</h3>${(sc[d]||[]).map(x=>`<div class="slot"><b>${x[0]}</b><span>${esc(x[3])}<br><span class="m">${x[1]} นาที</span></span></div>`).join("")||'<p class="muted">พัก</p>'}</div>`).join("");
+  $("phases").innerHTML=PHASE[p.track].map(([w,t])=>`<li><b>${esc(w)}</b><span>${esc(t)}</span></li>`).join("")}
+$("copyPlan").onclick=async()=>{const t=planText(P());try{await navigator.clipboard.writeText(t);$("copyPlanMsg").textContent="คัดลอกแล้ว วางส่งใน LINE ได้เลย"}catch{$("copyPlanMsg").textContent="คัดลอกอัตโนมัติไม่ได้ ให้กดค้างที่ข้อความด้านล่างเพื่อคัดลอก";const pre=document.createElement("pre");pre.style.whiteSpace="pre-wrap";pre.textContent=t;$("copyPlanMsg").after(pre)}};
 function yesterday(){const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function touch(){const p=P(),t=today();if(p.last===t)return;p.streak=p.last===yesterday()?p.streak+1:1;p.last=t}
 
-$("plan").addEventListener("click",e=>{const a=e.target.closest("a[data-go]");if(!a||!a.dataset.go)return;
-  if(a.getAttribute("href")==="#learn")learnSel=a.dataset.go;
-  if(a.getAttribute("href")==="#quiz"){e.preventDefault();location.hash="quiz";startQuiz(a.dataset.go)}});
 $("profSel").addEventListener("change",e=>{S.act=+e.target.value;save();chatLog=[];renderChat();route()});
 let editing=-1;
 function openProf(i){editing=i;const p=i>=0?S.ps[i]:null;$("profDlgT").textContent=p?"แก้ไขผู้เรียน":"เพิ่มผู้เรียน";$("pName").value=p?p.name:"";$("pTrack").value=p?p.track:"A";$("profDlg").showModal()}
@@ -494,13 +546,14 @@ async function genQuiz(s){const sn=subs().find(x=>x[0]===s)[1];$("genMsg").textC
 const dayKey=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const sname=(t,k)=>(SUBJ[t]||[]).concat([["",""]]).find(x=>x[0]===k)?.[1]||k;
 function masteryOf(p,k){const qs=Q.filter(q=>q.t===p.track&&q.s===k);return qs.length?qs.filter(q=>p.ans[q.id]&&p.ans[q.id].ok).length/qs.length:0}
+function schedStat(p){let d=0,t=0;for(let n=0;n<7;n++){const dt=new Date();dt.setDate(dt.getDate()-n);t+=((SCHED[p.track]||{})[dt.getDay()]||[]).length;d+=((p.done||{})[dayKey(n)]||[]).length}return [d,t]}
 function report(){return {at:Date.now(),ps:S.ps.map(p=>({name:p.name,track:p.track,last:p.last,streak:(p.last===today()||p.last===yesterday())?p.streak:0,xp:p.xp,
   min:[0,1,2,3,4,5,6].map(n=>p.min[dayKey(n)]||0),ai:[0,1,2,3,4,5,6].reduce((a,n)=>a+((p.ai||{})[dayKey(n)]||0),0),
-  m:SUBJ[p.track].map(([k])=>[k,Math.round(masteryOf(p,k)*100)]),wrong:p.wrong.length,log:(p.log||[]).slice(-12),exam:p.exam,examName:p.examName}))}}
+  m:SUBJ[p.track].map(([k])=>[k,Math.round(masteryOf(p,k)*100)]),sch:schedStat(p),wrong:p.wrong.length,log:(p.log||[]).slice(-12),exam:p.exam,examName:p.examName}))}}
 function ago(d){if(!d)return"ยังไม่เคยเรียน";if(d===today())return"วันนี้";if(d===yesterday())return"เมื่อวาน";const [y,m,dd]=d.split("-").map(Number);const n=Math.round((new Date(new Date().setHours(0,0,0,0))-new Date(y,m-1,dd))/864e5);return n+" วันก่อน"}
 function textReport(){const p=P();const r=report().ps[S.act];const tot=r.min.reduce((a,b)=>a+b,0);
   const lines=[`รายงานการเรียนของ ${p.name} (${TRACK[p.track]})`,`วันที่ ${today()}`,`เรียนล่าสุด: ${ago(p.last)} · ทำติดต่อกัน ${r.streak} วัน · ${p.xp} XP`,
-   `เวลาอ่าน 7 วันล่าสุด: ${tot} นาที (วันนี้ ${r.min[0]} นาที)`,`ถามครู AI 7 วันล่าสุด: ${r.ai} ครั้ง`,"","ความเข้าใจแต่ละวิชา:"]
+   `เวลาอ่าน 7 วันล่าสุด: ${tot} นาที (วันนี้ ${r.min[0]} นาที)`,`ทำตามตาราง 7 วันล่าสุด: ${r.sch[0]}/${r.sch[1]} ช่วง`,`ถามครู AI 7 วันล่าสุด: ${r.ai} ครั้ง`,"","ความเข้าใจแต่ละวิชา:"]
    .concat(r.m.map(([k,v])=>`- ${sname(p.track,k)}: ${v}%`)).concat([`ข้อที่ยังผิดค้างอยู่: ${r.wrong} ข้อ`,"","ทำข้อสอบล่าสุด:"])
    .concat(r.log.length?r.log.slice(-5).reverse().map(l=>`- ${l.d} ${l.k==="wrong"?"ทวนข้อผิด":sname(p.track,l.s)}${l.k==="ai"?" (ข้อสอบ AI)":""}: ${l.sc}/${l.n}`):["- ยังไม่มี"]);
   return lines.join("\n")}
@@ -520,10 +573,10 @@ function renderParent(){startParent();if(!reps){return}
   $("parList").innerHTML=all.map(p=>{const tr=p.track==="A"||p.track==="B"?p.track:"A";const ok=p.last===today()||p.last===yesterday();const tot=(p.min||[]).reduce((a,b)=>a+(+b||0),0);const mx=Math.max(25,...(p.min||[]).map(Number));
     const m=(p.m||[]).slice().sort((a,b)=>a[1]-b[1]);const weak=m[0];
     const tips=[];if(!ok)tips.push(p.last?`ไม่ได้เข้าเรียนมา ${ago(p.last)} ลองชวนคุยและให้กำลังใจ`:"ยังไม่เคยเปิดเรียน");
-    if(weak&&weak[1]<50)tips.push(`วิชาที่ควรช่วยดู: ${sname(tr,weak[0])} (${+weak[1]}%)`);if(+p.wrong>5)tips.push(`มีข้อผิดค้างทวน ${+p.wrong} ข้อ`);if(ok&&tot>=60)tips.push("สัปดาห์นี้ขยันดีมาก ชมได้เลย");
+    if(weak&&weak[1]<50)tips.push(`วิชาที่ควรช่วยดู: ${sname(tr,weak[0])} (${+weak[1]}%)`);const sch=Array.isArray(p.sch)?p.sch.map(Number):null;if(sch&&sch[1]&&sch[0]/sch[1]<.5)tips.push(`ทำตามตารางได้ ${sch[0]}/${sch[1]} ช่วงใน 7 วัน ลองถามว่าติดอะไร`);if(+p.wrong>5)tips.push(`มีข้อผิดค้างทวน ${+p.wrong} ข้อ`);if(ok&&tot>=60)tips.push("สัปดาห์นี้ขยันดีมาก ชมได้เลย");
     return `<div class="card" style="margin-bottom:18px"><div class="pc-head"><h2 style="margin:0">${esc(p.name)}${p.mine?' <span class="small muted">(บัญชีของคุณ)</span>':""}</h2>
     <span class="badge ${ok?"good":"bad"}">เรียนล่าสุด: ${esc(ago(p.last))}</span></div>
-    <p class="muted small" style="margin:4px 0 0">${esc(TRACK[tr])} · ทำติดต่อกัน ${+p.streak||0} วัน · ${+p.xp||0} XP · ถามครู AI ${+p.ai||0} ครั้งใน 7 วัน${p.exam?` · ${esc(p.examName||"วันสอบ")} ${esc(p.exam)}`:""}</p>
+    <p class="muted small" style="margin:4px 0 0">${esc(TRACK[tr])} · ทำติดต่อกัน ${+p.streak||0} วัน · ${+p.xp||0} XP · ทำตามตาราง ${sch?sch[0]+"/"+sch[1]:"–"} ช่วงใน 7 วัน · ถามครู AI ${+p.ai||0} ครั้งใน 7 วัน${p.exam?` · ${esc(p.examName||"วันสอบ")} ${esc(p.exam)}`:""}</p>
     ${tips.length?`<div class="explain" style="margin-top:10px">${tips.map(esc).join("\n")}</div>`:""}
     <div class="pgrid"><div><h3>เวลาอ่าน 7 วัน (รวม ${tot} นาที)</h3>${(p.min||[]).map((v,i)=>`<div class="hb"><span>${esc(days[i])}</span><span class="tr"><i style="width:${Math.min(100,(+v||0)/mx*100)}%"></i></span><span class="v">${+v||0} น.</span></div>`).join("")}</div>
     <div><h3>ความเข้าใจแต่ละวิชา</h3>${(p.m||[]).map(([k,v])=>`<div class="hb"><span>${esc(sname(tr,k))}</span><span class="tr"><i style="width:${Math.min(100,+v||0)}%"></i></span><span class="v">${+v||0}%</span></div>`).join("")}</div></div>
